@@ -1,0 +1,1669 @@
+{
+  "attention": {
+    "disease:25598.0": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB02703", 
+              "nodeType": "drug", 
+              "score": 1.8398784
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB00254", 
+              "nodeType": "drug", 
+              "score": 0.888219
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "off-label use", 
+              "nodeId": "DB00595", 
+              "nodeType": "drug", 
+              "score": 0.19405253
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "20776.0", 
+              "nodeType": "disease", 
+              "score": 0.18377121
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "off-label use", 
+              "nodeId": "DB01017", 
+              "nodeType": "drug", 
+              "score": 0.1716743
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "5323.0", 
+              "nodeType": "disease", 
+              "score": 0.16883157
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "off-label use", 
+              "nodeId": "DB00618", 
+              "nodeType": "drug", 
+              "score": 0.14007632
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "705_24388", 
+              "nodeType": "disease", 
+              "score": 1.1673623
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5867.0", 
+              "nodeType": "disease", 
+              "score": 0.30320892
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "7153.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.27756852
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "21678.0", 
+              "nodeType": "disease", 
+              "score": 0.12988752
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "5701_21697", 
+          "nodeType": "disease", 
+          "score": 3.0779466500000003
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "9688_18324_18325", 
+              "nodeType": "disease", 
+              "score": 0.9244421
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5478.0", 
+              "nodeType": "disease", 
+              "score": 0.7370407
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2442_19171", 
+              "nodeType": "disease", 
+              "score": 0.6927559
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5313_4639", 
+              "nodeType": "disease", 
+              "score": 0.500631
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5359.0", 
+              "nodeType": "disease", 
+              "score": 0.44010642
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5867.0", 
+              "nodeType": "disease", 
+              "score": 0.19345815
+            }
+          ], 
+          "edgeInfo": "indication", 
+          "nodeId": "DB00976", 
+          "nodeType": "drug", 
+          "score": 0.1303726999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "24295.0", 
+              "nodeType": "disease", 
+              "score": 0.8833409
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "9688_18324_18325", 
+              "nodeType": "disease", 
+              "score": 0.84924626
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "2186_6731_5961", 
+              "nodeType": "disease", 
+              "score": 0.78601414
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "19632.0", 
+              "nodeType": "disease", 
+              "score": 0.691469
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5834.0", 
+              "nodeType": "disease", 
+              "score": 0.6894742
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "1409_6896_5361", 
+              "nodeType": "disease", 
+              "score": 0.67775625
+            }
+          ], 
+          "edgeInfo": "indication", 
+          "nodeId": "DB00199", 
+          "nodeType": "drug", 
+          "score": 0.32628121400000004
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB01067", 
+              "nodeType": "drug", 
+              "score": 0.19750111
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB00262", 
+              "nodeType": "drug", 
+              "score": 0.19598146
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB06235", 
+              "nodeType": "drug", 
+              "score": 0.18817924
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB01100", 
+              "nodeType": "drug", 
+              "score": 0.17608716
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB00472", 
+              "nodeType": "drug", 
+              "score": 0.17591105
+            }
+          ], 
+          "edgeInfo": "indication", 
+          "nodeId": "DB01208", 
+          "nodeType": "drug", 
+          "score": 0.710640416
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB01067", 
+              "nodeType": "drug", 
+              "score": 0.25081924
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB00262", 
+              "nodeType": "drug", 
+              "score": 0.2492996
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5972_21680_1316", 
+              "nodeType": "disease", 
+              "score": 0.23877913
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB00993", 
+              "nodeType": "drug", 
+              "score": 0.22962387
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB01100", 
+              "nodeType": "drug", 
+              "score": 0.22940533
+            }
+          ], 
+          "edgeInfo": "indication", 
+          "nodeId": "DB00685", 
+          "nodeType": "drug", 
+          "score": 0.243763221
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5972_21680_1316", 
+              "nodeType": "disease", 
+              "score": 0.20580642
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "4264.0", 
+              "nodeType": "disease", 
+              "score": 0.13176401
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5247.0", 
+              "nodeType": "disease", 
+              "score": 0.12739342
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5970_18183", 
+              "nodeType": "disease", 
+              "score": -0.0009126747
+            }
+          ], 
+          "edgeInfo": "indication", 
+          "nodeId": "DB09335", 
+          "nodeType": "drug", 
+          "score": 0.15401930606
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "4652.0", 
+              "nodeType": "disease", 
+              "score": 0.09239748
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB00479", 
+              "nodeType": "drug", 
+              "score": 0.07889015
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "5947.0", 
+              "nodeType": "disease", 
+              "score": -0.0016602648
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "41850.0", 
+          "nodeType": "disease", 
+          "score": 2.593073063
+        }
+      ], 
+      "edgeInfo": "", 
+      "nodeId": "25598.0", 
+      "nodeType": "disease", 
+      "score": 1
+    }, 
+    "drug:DB01044": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "4789_1928_1929_13433_18645_18646_18647_5388_7193", 
+              "nodeType": "disease", 
+              "score": 2.30706
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "705_24388", 
+              "nodeType": "disease", 
+              "score": 1.1146194
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5810.0", 
+              "nodeType": "disease", 
+              "score": 0.9464154
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "6669_6981_5025", 
+              "nodeType": "disease", 
+              "score": 0.88375086
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5313_4639", 
+              "nodeType": "disease", 
+              "score": 0.44788826
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "2258.0", 
+              "nodeType": "disease", 
+              "score": 0.32123223
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "2186_6731_5961", 
+              "nodeType": "disease", 
+              "score": 0.29851565
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2049_1198_18048_11469_19098_2048", 
+              "nodeType": "disease", 
+              "score": 1.6292808
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2281.0", 
+              "nodeType": "disease", 
+              "score": 1.2648968
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "16096_17327_18171_18172_20538_20541_20542", 
+              "nodeType": "disease", 
+              "score": 1.1557912
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5090.0", 
+              "nodeType": "disease", 
+              "score": 1.0790937
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "17754.0", 
+              "nodeType": "disease", 
+              "score": 1.0597874
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2442_19171", 
+              "nodeType": "disease", 
+              "score": 0.98522705
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "18116.0", 
+              "nodeType": "disease", 
+              "score": 0.83559835
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1565.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.70006394
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00713", 
+          "nodeType": "drug", 
+          "score": 5.180171624
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "4796_21108_6913_6836", 
+              "nodeType": "disease", 
+              "score": 1.495471
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "9691_15808_15821", 
+              "nodeType": "disease", 
+              "score": 1.4092333
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2040_4678_254", 
+              "nodeType": "disease", 
+              "score": 1.3936961
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "6684.0", 
+              "nodeType": "disease", 
+              "score": 1.3843703
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "12883_10643_19460_20321_20322_20743_4963_3540_18871", 
+              "nodeType": "disease", 
+              "score": 1.3439546
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "3785.0", 
+              "nodeType": "disease", 
+              "score": 1.1618502
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00262", 
+          "nodeType": "drug", 
+          "score": 5.81402287
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "6786.0", 
+              "nodeType": "disease", 
+              "score": 1.0799205
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2040_4678_254", 
+              "nodeType": "disease", 
+              "score": 1.058207
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "4638.0", 
+              "nodeType": "disease", 
+              "score": 0.8916722
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5011_9960_5532_5101", 
+              "nodeType": "disease", 
+              "score": 0.85573596
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2571_2714_6130", 
+              "nodeType": "disease", 
+              "score": 0.8296736
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "2251_16264_5543_1505", 
+              "nodeType": "disease", 
+              "score": 0.7426321
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00993", 
+          "nodeType": "drug", 
+          "score": 5.086923639999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2049_1198_18048_11469_19098_2048", 
+              "nodeType": "disease", 
+              "score": 1.1170183
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "9688_18324_18325", 
+              "nodeType": "disease", 
+              "score": 1.0161049
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "1529.0", 
+              "nodeType": "disease", 
+              "score": 0.9155307
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "8742_10294_11922_12930_14456_14865_18487", 
+              "nodeType": "disease", 
+              "score": 0.86847055
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5485.0", 
+              "nodeType": "disease", 
+              "score": 0.8603417
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5478.0", 
+              "nodeType": "disease", 
+              "score": 0.8287036
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB01059", 
+          "nodeType": "drug", 
+          "score": 5.09946595
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "8170_2752_3792_3795_16248_16249", 
+              "nodeType": "disease", 
+              "score": 0.9094629
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "20543.0", 
+              "nodeType": "disease", 
+              "score": 0.87024003
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5601_6045_6335", 
+              "nodeType": "disease", 
+              "score": 0.66766524
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "18369.0", 
+              "nodeType": "disease", 
+              "score": 0.63114226
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "3330.0", 
+              "nodeType": "disease", 
+              "score": 0.6193401
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "11057.0", 
+              "nodeType": "disease", 
+              "score": 0.5874479
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00007", 
+          "nodeType": "drug", 
+          "score": 5.23487101
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "24613.0", 
+              "nodeType": "disease", 
+              "score": 0.69321126
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1565.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.64246845
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "150.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5651603
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "147.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5607867
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "8742_10294_11922_12930_14456_14865_18487", 
+              "nodeType": "disease", 
+              "score": 0.5326565
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "152.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5113455
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00734", 
+          "nodeType": "drug", 
+          "score": 5.3055897
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "18882_7407_20576_6794_1290_43267", 
+              "nodeType": "disease", 
+              "score": 0.8596529
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "18024.0", 
+              "nodeType": "disease", 
+              "score": 0.8077334
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2708.0", 
+              "nodeType": "disease", 
+              "score": 0.7261847
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "4758.0", 
+              "nodeType": "disease", 
+              "score": 0.67976236
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "15104_8296_8295", 
+              "nodeType": "disease", 
+              "score": 0.6627357
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1565.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.6519085
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB01611", 
+          "nodeType": "drug", 
+          "score": 5.1109959599999994
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "18905_6383_17346_17596_17601_18225_20323_20324", 
+              "nodeType": "disease", 
+              "score": 1.0246652
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "18874_15667_5223_5224_15165_15166_17893_17894_18256_18433_18434_18435_18437_19457_20320_11118_4643_7896_20316_17858", 
+              "nodeType": "disease", 
+              "score": 0.9285449
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "8170_2752_3792_3795_16248_16249", 
+              "nodeType": "disease", 
+              "score": 0.79025126
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "20543.0", 
+              "nodeType": "disease", 
+              "score": 0.7510283
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2049_1198_18048_11469_19098_2048", 
+              "nodeType": "disease", 
+              "score": 0.70673174
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2281.0", 
+              "nodeType": "disease", 
+              "score": 0.67783666
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00773", 
+          "nodeType": "drug", 
+          "score": 5.48101556
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5657_15243", 
+              "nodeType": "disease", 
+              "score": 0.8606599
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5968_42484", 
+              "nodeType": "disease", 
+              "score": 0.66587716
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5984.0", 
+              "nodeType": "disease", 
+              "score": 0.6579367
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "11989_5446_5859_5445", 
+              "nodeType": "disease", 
+              "score": 0.63846064
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "1699.0", 
+              "nodeType": "disease", 
+              "score": 0.6373492
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "1827_5669", 
+              "nodeType": "disease", 
+              "score": 0.6255803
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00196", 
+          "nodeType": "drug", 
+          "score": 5.20687535
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2708.0", 
+              "nodeType": "disease", 
+              "score": 0.9013829
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "19142_37821_37939_8297", 
+              "nodeType": "disease", 
+              "score": 0.82509226
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "22205_5083_23297", 
+              "nodeType": "disease", 
+              "score": 0.77145225
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "18882_7407_20576_6794_1290_43267", 
+              "nodeType": "disease", 
+              "score": 0.7403998
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2022.0", 
+              "nodeType": "disease", 
+              "score": 0.72754663
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "18116.0", 
+              "nodeType": "disease", 
+              "score": 0.7007386
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB00608", 
+          "nodeType": "drug", 
+          "score": 5.1405873
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5775.0", 
+              "nodeType": "disease", 
+              "score": 0.74205697
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "9606.0", 
+              "nodeType": "disease", 
+              "score": 0.668875
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "3664.0", 
+              "nodeType": "disease", 
+              "score": 0.65503585
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2412_2413_9290", 
+              "nodeType": "disease", 
+              "score": 0.5964434
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1565.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5138371
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5136_5920_5921_1943_1601", 
+              "nodeType": "disease", 
+              "score": 0.29031086
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB01087", 
+          "nodeType": "drug", 
+          "score": 5.3550917
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2442_19171", 
+              "nodeType": "disease", 
+              "score": 0.65348595
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1558.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.27001533
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5136_5920_5921_1943_1601", 
+              "nodeType": "disease", 
+              "score": 0.2558454
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB06458", 
+              "nodeType": "drug", 
+              "score": 0.2072836
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB00005", 
+              "nodeType": "drug", 
+              "score": 0.20359896
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_drug", 
+              "nodeId": "DB01100", 
+              "nodeType": "drug", 
+              "score": 0.20302226
+            }
+          ], 
+          "edgeInfo": "drug_drug", 
+          "nodeId": "DB01218", 
+          "nodeType": "drug", 
+          "score": 5.14068677
+        }
+      ], 
+      "edgeInfo": "", 
+      "nodeId": "DB01044", 
+      "nodeType": "drug", 
+      "score": 1
+    }
+  }, 
+  "metapaths": [
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.180171624
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.1146194
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.1673623
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00713", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "705_24388", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.09946595
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.2590247
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.1673623
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01059", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "705_24388", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.09946595
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.0161049
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.9244421
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01059", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "9688_18324_18325", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.09946595
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.8287036
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.7370407
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01059", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "5478.0", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.20687535
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.98522705
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.6927559
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00196", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "2442_19171", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.14068677
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.65348595
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.6927559
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01218", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "2442_19171", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.180171624
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.44788826
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.500631
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.1303726999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00713", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "5313_4639", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00976", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.180171624
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.1146194
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.0921662
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.32628121400000004
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00713", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "705_24388", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00199", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.09946595
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.2590247
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.0921662
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.32628121400000004
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01059", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "705_24388", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00199", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.09946595
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 1.0161049
+        }, 
+        {
+          "edgeInfo": "rev_contraindication", 
+          "score": 0.84924626
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.32628121400000004
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01059", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "9688_18324_18325", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00199", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.180171624
+        }, 
+        {
+          "edgeInfo": "rev_indication", 
+          "score": 0.29851565
+        }, 
+        {
+          "edgeInfo": "rev_indication", 
+          "score": 0.78601414
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.32628121400000004
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00713", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "2186_6731_5961", 
+          "nodeType": "disease"
+        }, 
+        {
+          "nodeId": "DB00199", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.81402287
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.19598146
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.710640416
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00262", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01208", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.14068677
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.20302226
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.17608716
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.710640416
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01218", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01100", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01208", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.81402287
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.2492996
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.243763221
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00262", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00685", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.086923639999999
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.22962387
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.243763221
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00993", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00685", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 5.14068677
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.20302226
+        }, 
+        {
+          "edgeInfo": "drug_drug", 
+          "score": 0.22940533
+        }, 
+        {
+          "edgeInfo": "indication", 
+          "score": 0.243763221
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB01044", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01218", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB01100", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "DB00685", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "25598.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }
+  ]
+}

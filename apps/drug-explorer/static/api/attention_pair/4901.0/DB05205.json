@@ -1,0 +1,854 @@
+{
+  "attention": {
+    "disease:4901.0": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "5090.0", 
+              "nodeType": "disease", 
+              "score": 1.2543129
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "3269.0", 
+              "nodeType": "gene/protein", 
+              "score": 1.0614984
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "11786_5324_24332", 
+              "nodeType": "disease", 
+              "score": 1.0496411
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2049_1198_18048_11469_19098_2048", 
+              "nodeType": "disease", 
+              "score": 0.88504297
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1565.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.8047885
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1132.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.7973762
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "1265_5487", 
+              "nodeType": "disease", 
+              "score": 0.7261737
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2281.0", 
+              "nodeType": "disease", 
+              "score": 0.91657853
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-390666", 
+              "nodeType": "pathway", 
+              "score": 0.8234396
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-202040", 
+              "nodeType": "pathway", 
+              "score": 0.8141128
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-180024", 
+              "nodeType": "pathway", 
+              "score": 0.48853528
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2615.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.4693423
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12423.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.35428643
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "2419.0", 
+              "nodeType": "disease", 
+              "score": 0.29692358
+            }
+          ], 
+          "edgeInfo": "contraindication", 
+          "nodeId": "DB00420", 
+          "nodeType": "drug", 
+          "score": 1.1554487999999998
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1132.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.80699354
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "150.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.7370975
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "147.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.7327241
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "24613.0", 
+              "nodeType": "disease", 
+              "score": 0.7288791
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "152.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.68328273
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1816.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.6176785
+            }
+          ], 
+          "edgeInfo": "contraindication", 
+          "nodeId": "DB00246", 
+          "nodeType": "drug", 
+          "score": 1.2702460500000001
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2049_1198_18048_11469_19098_2048", 
+              "nodeType": "disease", 
+              "score": 0.8219917
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2281.0", 
+              "nodeType": "disease", 
+              "score": 0.7930966
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "9688_18324_18325", 
+              "nodeType": "disease", 
+              "score": 0.72107816
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "3996.0", 
+              "nodeType": "disease", 
+              "score": 0.64897597
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "7186.0", 
+              "nodeType": "disease", 
+              "score": 0.64586884
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2251_16264_5543_1505", 
+              "nodeType": "disease", 
+              "score": 0.6057148
+            }
+          ], 
+          "edgeInfo": "contraindication", 
+          "nodeId": "DB12710", 
+          "nodeType": "drug", 
+          "score": 1.0826162881599999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "24613.0", 
+              "nodeType": "disease", 
+              "score": 0.69321126
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1565.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.64246845
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "150.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5651603
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "147.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5607867
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "8742_10294_11922_12930_14456_14865_18487", 
+              "nodeType": "disease", 
+              "score": 0.5326565
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "152.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.5113455
+            }
+          ], 
+          "edgeInfo": "contraindication", 
+          "nodeId": "DB00734", 
+          "nodeType": "drug", 
+          "score": 1.25617461
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "11786_5324_24332", 
+              "nodeType": "disease", 
+              "score": 0.8739342
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2049_1198_18048_11469_19098_2048", 
+              "nodeType": "disease", 
+              "score": 0.84640867
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2281.0", 
+              "nodeType": "disease", 
+              "score": 0.81751364
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5478.0", 
+              "nodeType": "disease", 
+              "score": 0.55809385
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2442_19171", 
+              "nodeType": "disease", 
+              "score": 0.5138089
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_indication", 
+              "nodeId": "2308.0", 
+              "nodeType": "disease", 
+              "score": 0.51156306
+            }
+          ], 
+          "edgeInfo": "contraindication", 
+          "nodeId": "DB01246", 
+          "nodeType": "drug", 
+          "score": 1.6493956699999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "9688_18324_18325", 
+              "nodeType": "disease", 
+              "score": 0.84456015
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "3996.0", 
+              "nodeType": "disease", 
+              "score": 0.77245796
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "7186.0", 
+              "nodeType": "disease", 
+              "score": 0.7693508
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_drug_targets", 
+              "nodeId": "1132.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.7670553
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "2803.0", 
+              "nodeType": "disease", 
+              "score": 0.6684922
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_contraindication", 
+              "nodeId": "5478.0", 
+              "nodeType": "disease", 
+              "score": 0.65715885
+            }
+          ], 
+          "edgeInfo": "contraindication", 
+          "nodeId": "DB01625", 
+          "nodeType": "drug", 
+          "score": 1.79492196
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0004811", 
+              "nodeType": "anatomy", 
+              "score": 0.50668025
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "1945.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.33861482
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12533.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.30841595
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB04599", 
+              "nodeType": "drug", 
+              "score": 0.30662912
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01186", 
+              "nodeType": "drug", 
+              "score": 0.27060017
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB12177", 
+              "nodeType": "drug", 
+              "score": 0.26707986
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "3356.0", 
+          "nodeType": "gene/protein", 
+          "score": 2.6633900434
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-375276", 
+              "nodeType": "pathway", 
+              "score": 0.79072106
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-111885", 
+              "nodeType": "pathway", 
+              "score": 0.6751056
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2615.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.5025399
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12533.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.34220415
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "7359.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.3284672
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "1662.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.30695087
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "5173.0", 
+          "nodeType": "gene/protein", 
+          "score": 1.82881596372
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12164.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.23537624
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0098978", 
+              "nodeType": "cellular_component", 
+              "score": 0.22389686
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0043025", 
+              "nodeType": "cellular_component", 
+              "score": 0.19983795
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0044327", 
+              "nodeType": "cellular_component", 
+              "score": 0.17878757
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0044326", 
+              "nodeType": "cellular_component", 
+              "score": 0.1407274
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005829", 
+              "nodeType": "cellular_component", 
+              "score": 0.06437132
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "84152.0", 
+          "nodeType": "gene/protein", 
+          "score": 1.6182462020000001
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB05766", 
+              "nodeType": "drug", 
+              "score": 0.3039927
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB04599", 
+              "nodeType": "drug", 
+              "score": 0.30176032
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_molfunc_protein", 
+              "nodeId": "GO:0004930", 
+              "nodeType": "molecular_function", 
+              "score": 0.28347784
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00268", 
+              "nodeType": "drug", 
+              "score": 0.27434525
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "1662.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.27375326
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB12579", 
+              "nodeType": "drug", 
+              "score": 0.27157423
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "1813.0", 
+          "nodeType": "gene/protein", 
+          "score": 1.66049785
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "7359.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.29462892
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2018.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.2844601
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "989.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.2840639
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-6785807", 
+              "nodeType": "pathway", 
+              "score": 0.27178317
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01183", 
+              "nodeType": "drug", 
+              "score": 0.26182094
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2791.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.26177973
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "4988.0", 
+          "nodeType": "gene/protein", 
+          "score": 1.6494269262599999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "1815.0", 
+              "nodeType": "disease", 
+              "score": 0.13617758
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "18243.0", 
+              "nodeType": "disease", 
+              "score": 0.13455527
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "1074.0", 
+              "nodeType": "disease", 
+              "score": 0.11395934
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "16558.0", 
+              "nodeType": "disease", 
+              "score": 0.11171082
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "3084.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.0950392
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "5395.0", 
+          "nodeType": "disease", 
+          "score": 2.577789306
+        }
+      ], 
+      "edgeInfo": "", 
+      "nodeId": "4901.0", 
+      "nodeType": "disease", 
+      "score": 1
+    }, 
+    "drug:DB05205": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-379398", 
+              "nodeType": "pathway", 
+              "score": 0.88045365
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-6785807", 
+              "nodeType": "pathway", 
+              "score": 0.8216585
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2615.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.47688586
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-5579012", 
+              "nodeType": "pathway", 
+              "score": 0.46243954
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09130", 
+              "nodeType": "drug", 
+              "score": 0.25929728
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB04017", 
+              "nodeType": "drug", 
+              "score": 0.23657018
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005741", 
+              "nodeType": "cellular_component", 
+              "score": 0.23619565
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "4128.0", 
+          "nodeType": "gene/protein", 
+          "score": 7.16114365
+        }
+      ], 
+      "edgeInfo": "", 
+      "nodeId": "DB05205", 
+      "nodeType": "drug", 
+      "score": 1
+    }
+  }, 
+  "metapaths": [
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 7.16114365
+        }, 
+        {
+          "edgeInfo": "rev_phenotype_protein", 
+          "score": 0.47688586
+        }, 
+        {
+          "edgeInfo": "rev_phenotype_protein", 
+          "score": 0.5025399
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 1.82881596372
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB05205", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "4128.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "2615.0", 
+          "nodeType": "effect/phenotype"
+        }, 
+        {
+          "nodeId": "5173.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "4901.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 7.16114365
+        }, 
+        {
+          "edgeInfo": "rev_phenotype_protein", 
+          "score": 0.47688586
+        }, 
+        {
+          "edgeInfo": "rev_phenotype_protein", 
+          "score": 0.4693423
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 1.66049785
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB05205", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "4128.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "2615.0", 
+          "nodeType": "effect/phenotype"
+        }, 
+        {
+          "nodeId": "1813.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "4901.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 7.16114365
+        }, 
+        {
+          "edgeInfo": "rev_pathway_protein", 
+          "score": 0.8216585
+        }, 
+        {
+          "edgeInfo": "rev_pathway_protein", 
+          "score": 0.27178317
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 1.6494269262599999
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB05205", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "4128.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "R-HSA-6785807", 
+          "nodeType": "pathway"
+        }, 
+        {
+          "nodeId": "4988.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "4901.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }
+  ]
+}
