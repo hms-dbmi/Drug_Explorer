@@ -52,7 +52,8 @@ The front end never calls `/api/attention`, `/api/link_pred`, `/api/test`,
 
 - The live `/config` endpoint is public and returns the Flask config: `ENV=development`, `DEBUG=True`, and server paths such as `/var/app/current/data` (36 keys; `SECRET_KEY` is `None`). The static site removes it.
 - The live site is HTTP only.
-- `source/database.py` had two hard-coded Neo4j passwords; they are replaced with `<redacted>` and were never committed on this branch. They remain in the public upstream repo.
+- `source/database.py` had two hard-coded Neo4j passwords; they are replaced with `<redacted>` and were never committed under `source/`. They remain in the public upstream repo.
+- Older Drug_Explorer history (`752da7a`, `drugExplorer_quickstart.zip`) contains a zip with the legacy Neo4j passwords. They are already public in wangqianwen0418/drug_server, didn't work when tested against attention-backup on December 3, and become irrelevant when attention-backup is retired. The new stack uses new passwords in Secrets Manager.
 
 ## Running the checks
 
