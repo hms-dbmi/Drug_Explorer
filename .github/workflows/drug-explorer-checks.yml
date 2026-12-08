@@ -1,0 +1,54 @@
+# Offline checks for the static Drug Explorer and its CloudFormation template.
+# No AWS credentials, secrets or OIDC; nothing here deploys or calls AWS.
+# browser_check.py is not run: it needs a deployed site.
+name: Drug Explorer checks
+
+on:
+  pull_request:
+    paths:
+      - "apps/drug-explorer/**"
+      - "infra/**"
+      - ".github/workflows/drug-explorer-checks.yml"
+  push:
+    paths:
+      - "apps/drug-explorer/**"
+      - "infra/**"
+      - ".github/workflows/drug-explorer-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      - name: Set up Node (runs rewrite.js)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+
+      - name: Verify captured files against the manifest (no network)
+        run: python3 apps/drug-explorer/capture.py --verify
+
+      - name: Test rewrite.js
+        run: python3 apps/drug-explorer/test_rewrite.py
+
+      - name: Install cfn-lint
+        run: python3 -m pip install --disable-pip-version-check "cfn-lint==1.62.0"
+
+      - name: Render the template
+        run: python3 infra/render.py
+
+      - name: cfn-lint the rendered template
+        run: cfn-lint infra/build/drug-explorer-static.rendered.yaml
