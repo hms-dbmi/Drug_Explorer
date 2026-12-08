@@ -1,0 +1,268 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Drug Explorer (2022) static site: private S3 bucket, CloudFront with a
+  viewer-request rewrite function, ACM certificate and a Route 53 hosted zone
+  for the site domain. Deploy in us-east-1 (CloudFront needs its certificate there).
+
+# The CloudFront Function code is not in this file. infra/render.py inserts
+# apps/drug-explorer/rewrite.js in place of __REWRITE_JS__ and writes
+# infra/build/drug-explorer-static.rendered.yaml, which is what gets deployed.
+# See infra/README.md.
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: Site domain; the hosted zone, certificate and CloudFront alias all use it.
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    ConstraintDescription: a lower-case fully qualified domain name, without a trailing dot
+
+Rules:
+  UsEast1Only:
+    Assertions:
+      - Assert: !Equals [!Ref "AWS::Region", us-east-1]
+        AssertDescription: Deploy in us-east-1; CloudFront only accepts ACM certificates from us-east-1.
+
+Resources:
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: environment
+          Value: production
+        - Key: data_classification_level
+          Value: "2"
+        - Key: ManagedBy
+          Value: cloudformation
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowThisDistributionToRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt SiteBucket.Arn
+              - !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-s3"
+        Description: CloudFront access to the Drug Explorer site bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # rewrite.js moves query parameters into the path and clears the query
+  # string, so nothing but the (rewritten) path belongs in the cache key.
+  CachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${AWS::StackName}-static"
+        Comment: Path only; no query strings, headers or cookies
+        DefaultTTL: 86400
+        MaxTTL: 31536000
+        MinTTL: 0
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          QueryStringsConfig:
+            QueryStringBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          CookiesConfig:
+            CookieBehavior: none
+
+  RewriteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-rewrite"
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Maps live Flask URLs to static files (apps/drug-explorer/rewrite.js)
+        Runtime: cloudfront-js-2.0
+      # Don't deploy this file directly: infra/deploy.sh renders it first,
+      # replacing __REWRITE_JS__ with the code from apps/drug-explorer/rewrite.js.
+      FunctionCode: __REWRITE_JS__
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: environment
+          Value: production
+        - Key: data_classification_level
+          Value: "2"
+        - Key: ManagedBy
+          Value: cloudformation
+
+  HostedZone:
+    Type: AWS::Route53::HostedZone
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Ref DomainName
+      HostedZoneConfig:
+        Comment: Drug Explorer static site; delegated from the parent zone at cutover
+      HostedZoneTags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: environment
+          Value: production
+        - Key: data_classification_level
+          Value: "2"
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # CloudFormation also writes the validation CNAME into HostedZone (needed for
+  # renewals after cutover). Until the zone is delegated, the same CNAME has to
+  # be added to the parent zone by hand; creation waits here until ACM issues.
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZone
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: environment
+          Value: production
+        - Key: data_classification_level
+          Value: "2"
+        - Key: ManagedBy
+          Value: cloudformation
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Drug Explorer (2022) static site
+        Aliases:
+          - !Ref DomainName
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_All
+        Origins:
+          - Id: site-bucket
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: site-bucket
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          CachePolicyId: !Ref CachePolicy
+          Compress: true
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt RewriteFunction.FunctionMetadata.FunctionARN
+        # S3 answers 403 for a missing key (the policy grants no ListBucket);
+        # serve it as 404 like the live site. CloudFront requires a page with a
+        # ResponseCode; infra/deploy.sh uploads apps/drug-explorer/errors/404.html.
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificate
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2025
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: environment
+          Value: production
+        - Key: data_classification_level
+          Value: "2"
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # Z2FDTNDATAQYW2 is the fixed hosted zone ID Route 53 uses for every
+  # CloudFront alias target (not an account ID).
+  AliasRecordA:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt Distribution.DomainName
+        HostedZoneId: Z2FDTNDATAQYW2
+        EvaluateTargetHealth: false
+
+  AliasRecordAAAA:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref DomainName
+      Type: AAAA
+      AliasTarget:
+        DNSName: !GetAtt Distribution.DomainName
+        HostedZoneId: Z2FDTNDATAQYW2
+        EvaluateTargetHealth: false
+
+Outputs:
+  BucketName:
+    Description: Site bucket; upload site/ and static/ to its root
+    Value: !Ref SiteBucket
+  CloudFrontDomainName:
+    Description: Distribution domain, for testing before cutover
+    Value: !GetAtt Distribution.DomainName
+  DistributionId:
+    Description: CloudFront distribution ID (for invalidations)
+    Value: !Ref Distribution
+  FunctionName:
+    Description: CloudFront Function running rewrite.js
+    Value: !Ref RewriteFunction
+  HostedZoneId:
+    Description: Route 53 hosted zone for the site domain
+    Value: !Ref HostedZone
+  NameServers:
+    Description: The zone's four name servers; at cutover, the NS record in the parent zone lists these
+    Value: !Join [", ", !GetAtt HostedZone.NameServers]
+  CertificateArn:
+    Description: ACM certificate for the site domain
+    Value: !Ref Certificate
