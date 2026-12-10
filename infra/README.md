@@ -1,18 +1,73 @@
 # Drug Explorer static site: infrastructure
 
-`drug-explorer-static.yaml` is a CloudFormation template for the static Drug
-Explorer (`apps/drug-explorer/`). Deploy it in **us-east-1** in the Drug
-Explorer account. A template rule refuses any other region.
+Two CloudFormation stacks in **us-east-1** in the Drug Explorer account. A
+template rule in each refuses any other region.
+
+| Template | Stack | Deployed by |
+|---|---|---|
+| `drug-explorer-static.yaml` | `drug-explorer-static`: the site (bucket, CloudFront, certificate, hosted zone) | GitHub Actions on every change merged to master; by hand only as a fallback |
+| `github-oidc.yaml` | `drug-explorer-github-oidc`: the GitHub OIDC provider, the deploy role and the CloudFormation execution role | An account admin; again only when the site starts using a new kind of AWS service |
+
+The site has been live at https://drugexplorer.gehlenborglab.org since
+December 10, 2026.
 
 ## How deployment works
 
-Don't deploy `drug-explorer-static.yaml` directly. `infra/deploy.sh deploy`
-first renders it, automatically: `render.py` puts the code from
-`apps/drug-explorer/rewrite.js` into `infra/build/drug-explorer-static.rendered.yaml`.
-The script then runs cfn-lint on that rendered template, stops if it fails,
-and deploys the rendered file. That keeps one copy of the function code,
-the same file `test_rewrite.py` checks. Details are in
-[The function code](#the-function-code) below.
+Production deploys run from `.github/workflows/drug-explorer-deploy.yml`
+after a push to master that touches `apps/drug-explorer/**` or `infra/**`,
+or when started by hand (Actions → Drug Explorer deploy → Run workflow).
+The job runs in the GitHub environment `production`, so it waits until a
+required reviewer approves it. It then:
+
+1. runs the same offline checks as `drug-explorer-checks.yml`;
+2. gets short-lived AWS credentials through OIDC for the deploy role (`vars.AWS_DEPLOY_ROLE_ARN`);
+3. `infra/deploy.sh changeset`: renders and lints the template again, creates a CloudFormation change set that runs as the execution role (`vars.CFN_EXECUTION_ROLE_ARN`), and writes its summary (each resource, its action and whether it is replaced) to the job summary;
+4. `infra/deploy.sh execute --yes`: executes that change set and waits for the stack;
+5. `infra/deploy.sh upload --no-invalidate`, then `infra/deploy.sh invalidate`;
+6. `verify-function`, `test-function`, and `browser-check` against https://drugexplorer.gehlenborglab.org;
+7. prints the stack outputs and the deployed commit.
+
+Only one deploy runs at a time. A run that starts while another is in
+progress waits; if several wait, GitHub keeps only the newest. A run whose
+commit is no longer the tip of master stops at the `deploy.sh` guard.
+
+Don't deploy `drug-explorer-static.yaml` directly. `deploy.sh changeset` first
+renders it: `render.py` puts the code from `apps/drug-explorer/rewrite.js` into
+`infra/build/drug-explorer-static.rendered.yaml`. The script runs cfn-lint on
+that rendered template, stops if it fails, and uses the rendered file. That
+keeps one copy of the function code, the same file `test_rewrite.py` checks.
+Details are in [The function code](#the-function-code).
+
+### Guards in deploy.sh
+
+`changeset`, `execute`, `deploy` (both in one) and `upload` refuse to run unless:
+
+- the working tree is clean (no changes and no untracked files: `upload` sends files from the working tree);
+- HEAD is the branch `master`;
+- HEAD equals `origin/master` after `git fetch origin master`.
+
+`--allow-branch` skips the two branch checks (not the clean check) and prints
+a warning. Use it only for a deliberate deploy of something not on master.
+
+`execute` also refuses a change set created for a different commit.
+`--yes`, or `CI=true` (set by GitHub Actions), skips its confirmation prompt.
+
+Every deploy sets the stack tag `DeployedCommit=<commit hash>`, printed at
+the end of the deploy job. CloudFormation copies stack tags to the
+taggable resources, so each deploy also re-tags the bucket, function,
+hosted zone, certificate and distribution.
+
+If `CFN_EXECUTION_ROLE_ARN` is set, `changeset` passes it as `--role-arn`.
+
+## Changing the setup
+
+- **Every change goes through a pull request** to `master`: site files, `rewrite.js`, the template, the workflows and `github-oidc.yaml`. The **Drug Explorer checks** workflow runs on the pull request.
+- **After the merge, the production deploy runs once a required reviewer of the `production` environment approves it.** The approval comes before the change set exists, so review the template diff in the pull request; the job summary then lists each resource change before it is executed.
+- **Any change to the stack can go through this route**, including adding, removing and replacing resources. There is no stack policy.
+- **The site bucket and the hosted zone are retained** (`DeletionPolicy` and `UpdateReplacePolicy: Retain`). If either is removed from the template or replaced, CloudFormation stops managing it but leaves it, with its files or records, in the account.
+- **Names and tags the deploy roles rely on:** bucket names are generated by CloudFormation (they start with the stack name), CloudFront Function names start with `${AWS::StackName}-`, and distributions carry the tag `project=drug-explorer-migration`. A resource that doesn't follow this is outside the roles' permissions, and the deploy fails.
+- **A new kind of AWS service** (a resource type the stack doesn't use yet, for example a Lambda function or a WAF web ACL) needs an account admin to add its permissions to `infra/github-oidc.yaml` and redeploy that stack once, as part of the same change. Until then the deploy fails with an access-denied error and the stack rolls back.
+- **Never edit these resources in the AWS console.** CloudFormation doesn't see console changes: the next deploy may undo them, or fail because the resource no longer matches.
 
 ## What the stack creates
 
@@ -25,14 +80,14 @@ the same file `test_rewrite.py` checks. Details are in
 | Cache policy | Path only: no query strings, headers or cookies; gzip and Brotli on |
 | Distribution | HTTP redirects to HTTPS, `TLSv1.2_2025`, SNI, compression, HTTP/2 and 3, IPv6, default root `index.html`, 403 → 404 (`/404.html`), alias = the domain, response headers policy `Managed-SimpleCORS` (see [CORS](#cors)) |
 | ACM certificate | The domain, DNS validation in the hosted zone |
-| Route 53 hosted zone | For the domain; delegated from the parent zone at cutover. Retained if the stack is deleted |
+| Route 53 hosted zone | For the domain, delegated from the parent zone. Retained if the stack is deleted |
 | A and AAAA records | Aliases at the zone apex to the distribution |
 
 Tags `project=drug-explorer-migration`, `environment=production`,
 `data_classification_level=2`, `ManagedBy=cloudformation` are set on the
 bucket, function, hosted zone, certificate and distribution, and on the stack
-itself (`--tags`). The OAC, cache policy, bucket policy and record sets
-can't be tagged; those resource types have no Tags property.
+itself (`--tags`, with `DeployedCommit`). The OAC, cache policy, bucket policy
+and record sets can't be tagged; those resource types have no Tags property.
 
 ### CORS
 
@@ -47,6 +102,19 @@ example a request with a custom header or a JSON `Content-Type`) would need
 `Managed-CORS-With-Preflight` instead, plus `OPTIONS` in the behavior's
 `AllowedMethods` (currently only `GET` and `HEAD`).
 
+### Outputs
+
+The deploy job ends by printing the stack outputs:
+
+- `BucketName`
+- `CloudFrontDomainName`
+- `DistributionId`
+- `FunctionArn`
+- `HostedZoneId`
+- `NameServers` (four, comma-separated)
+- `CertificateArn`
+- `DeployedCommit`, the stack tag
+
 ## Parameters
 
 | Parameter | Value |
@@ -54,9 +122,10 @@ example a request with a custom header or a JSON `Content-Type`) would need
 | `DomainName` | `drugexplorer.gehlenborglab.org` |
 
 No account ID or ARN is hard-coded; ARNs are built from `AWS::Partition` and
-`AWS::AccountId`. Put the values in `infra/drug-explorer-static.params.json`
-(gitignored), copied from `drug-explorer-static.params.example.json`.
-`deploy.sh` refuses a file that still has placeholders.
+`AWS::AccountId`. For a manual deploy, put the values in
+`infra/drug-explorer-static.params.json` (gitignored), copied from
+`drug-explorer-static.params.example.json`; `deploy.sh` refuses a file that
+still has placeholders. The workflow writes that file itself.
 
 ## The function code
 
@@ -64,99 +133,102 @@ No account ID or ARN is hard-coded; ARNs are built from `AWS::Partition` and
 placeholder `FunctionCode: __REWRITE_JS__`, and `render.py` writes
 `infra/build/drug-explorer-static.rendered.yaml` (gitignored) with the file's
 exact contents in its place, as one JSON-quoted string. `deploy.sh` always
-re-renders before deploying, so the deployed code is the file that
+re-renders before creating a change set, so the deployed code is the file that
 `test_rewrite.py` and `serve.py` test. Two checks back this up:
 
 - `render.py` fails if rewrite.js is over CloudFront's 10 KB limit or the placeholder is missing or repeated.
-- `deploy.sh verify-function` downloads the LIVE function code and compares it byte for byte with rewrite.js.
+- `deploy.sh verify-function`, in every deploy, downloads the LIVE function code and compares it byte for byte with rewrite.js.
 
-Changing the function means editing rewrite.js, running `test_rewrite.py`,
-then deploying the stack again.
+`deploy.sh test-function`, also in every deploy, runs `python3 infra/test_function.py <function name>`,
+taking the name from the `FunctionArn` output (the part after `function/`).
+That builds each event with `test_rewrite.to_event()` and calls
+`aws cloudfront test-function --stage LIVE`. It checks the rewritten URI for
+`/api/diseases`, two predictions URLs (one with a grouped ID), two pairs, `/`,
+`/data/node_name_dict.json`, a static asset, an extra parameter and a missing
+parameter.
 
-## Deploying
+## Deploy access (github-oidc.yaml)
 
-Use credentials for the Drug Explorer account (for example `export AWS_PROFILE=...`).
-Every command runs from the repo root.
+The GitHub environment `production` has required reviewers, allows only
+`master`, and holds two variables (not secrets): `AWS_DEPLOY_ROLE_ARN` and
+`CFN_EXECUTION_ROLE_ARN`, the outputs `DeployRoleArn` and `ExecutionRoleArn`
+of the `drug-explorer-github-oidc` stack.
 
-**1. Fill in the parameters and run the local checks** (no AWS calls):
+No permission refers to a resource ID, so a change that replaces a resource
+doesn't require redeploying `github-oidc.yaml`.
+
+**Deploy role** `drug-explorer-github-deploy`: assumable only with
+`sts:AssumeRoleWithWebIdentity` from the GitHub OIDC provider, when the
+token has `aud` = `sts.amazonaws.com` and `sub` =
+`repo:hms-dbmi/Drug_Explorer:environment:production` (exact match). Sessions
+last at most one hour. It can:
+
+- create change sets on the `drug-explorer-static` stack, only named `drug-explorer-deploy-*` and only with the execution role; describe, execute and delete them; describe the stack, its events and resources; tag the stack;
+- pass the execution role, only to CloudFormation;
+- list buckets named `drug-explorer-static-*` in this account, and get, put and delete their objects;
+- create and read invalidations on distributions tagged `project=drug-explorer-migration`;
+- get, describe and test CloudFront Functions named `drug-explorer-static-*`;
+- describe certificates tagged `aws:cloudformation:stack-name=drug-explorer-static`.
+
+It can't change any AWS resource directly except bucket objects and invalidations.
+
+**Execution role** `drug-explorer-cfn-execution`: trusted by
+`cloudformation.amazonaws.com`. It can create, update and delete the resource
+types the stack uses, with the permissions CloudFormation's handlers list for
+them, limited as follows:
+
+| Resources | Limited to |
+|---|---|
+| S3 buckets and bucket policies | Names starting `drug-explorer-static-`, in this account |
+| CloudFront Functions | Names starting `drug-explorer-static-` |
+| CloudFront distributions | Tag `project=drug-explorer-migration` (CloudFormation doesn't put its `aws:cloudformation:*` tags on CloudFront resources) |
+| ACM certificates | Tag `aws:cloudformation:stack-name=drug-explorer-static`; new certificates only for the site domain and its subdomains |
+| Route 53 records | Record names: the site domain and its subdomains, in any zone |
+| Route 53 hosted zones | Any zone in the account (no tags or name conditions in Route 53) |
+| Cache policies, response headers policies, origin access controls | Any in the account (no names, tags or conditions available) |
+
+Create calls (`CreateDistribution`, `CreateFunction`, `CreateCachePolicy`,
+`CreateResponseHeadersPolicy`, `CreateOriginAccessControl`,
+`CreateHostedZone`, `RequestCertificate`) and `route53:ListHostedZones`
+accept only `*` as the resource.
+
+Only CloudFormation can assume this role, and only through a change set on
+this stack that the deploy role started. So what it actually does is what
+the merged template says; the limits above are a second line of defence.
+
+## Manual deploy (fallback)
+
+For account admins, only when GitHub Actions can't deploy (for example
+GitHub is down, or the stack has to be recreated). Contributors never need
+this. Use credentials for the Drug Explorer account (for example
+`export AWS_PROFILE=...`) and run every command from the repo root, on a
+clean master that matches origin/master.
 
 ```sh
 cp infra/drug-explorer-static.params.example.json infra/drug-explorer-static.params.json
 # edit DomainName
-infra/deploy.sh check
+infra/deploy.sh check             # no AWS calls
+infra/deploy.sh deploy            # change set, summary, asks before executing
+infra/deploy.sh upload            # uploads, then invalidates /*
+infra/deploy.sh verify-function
+infra/deploy.sh test-function
+infra/deploy.sh browser-check https://drugexplorer.gehlenborglab.org
 ```
 
-`check` runs `capture.py --verify` and `test_rewrite.py`, renders the template,
-and runs cfn-lint on both the template and the rendered copy (`uvx cfn-lint`
-if uv is installed).
+`deploy` is `changeset` followed by `execute`: it creates the change set
+`drug-explorer-deploy-<commit>-<time>` from the rendered template (with the
+parameters, the stack tags and `DeployedCommit`), prints the resource
+changes, asks for confirmation, executes it and waits. Once the stack has
+been deployed with the execution role, CloudFormation keeps using that role
+for operations that don't name one.
 
-**2. Deploy the stack:**
+The wait stops after about an hour; the stack keeps going. Run
+`infra/deploy.sh wait` to wait again and print the outputs.
 
-```sh
-infra/deploy.sh deploy
-```
-
-The script shows the account ID and asks for confirmation. Then it runs:
-
-```sh
-aws cloudformation deploy --region us-east-1 --stack-name drug-explorer-static \
-  --template-file infra/build/drug-explorer-static.rendered.yaml \
-  --parameter-overrides DomainName=<domain> \
-  --tags project=drug-explorer-migration environment=production data_classification_level=2 ManagedBy=cloudformation \
-  --no-fail-on-empty-changeset
-```
-
-The bucket, hosted zone, function, OAC and cache policy are created in the
-first minute or two. Then the stack **waits at the certificate**: ACM checks
-public DNS for its validation CNAME, and CloudFormation doesn't create the
-distribution or the alias records until ACM marks the certificate *Issued*.
-As soon as ACM has issued the validation record, the script prints it:
-
-```
-==== Add this CNAME in the parent zone now ====
-  Name:  _<hash>.drugexplorer.gehlenborglab.org.
-  Type:  CNAME
-  Value: _<hash>.<random>.acm-validations.aws.
-```
-
-To print it again from another terminal: `infra/deploy.sh validation-record`.
-That reads the record from ACM (`aws acm describe-certificate`), or from
-the certificate's stack event while the ARN isn't recorded yet.
-
-The record can't be a stack Output. Outputs only appear once the stack
-finishes, and the stack can't finish until the record exists. Also,
-`AWS::CertificateManager::Certificate` has no attribute for the record.
-
-**3. Add the validation CNAME in the parent zone.** In the account that
-holds `gehlenborglab.org`, create a CNAME record in that zone with exactly
-the Name and Value printed above (TTL 300 is fine). This works without
-delegation: until cutover, public DNS answers for `drugexplorer.gehlenborglab.org`
-names from the parent zone. The record name begins with `_<hash>.`, so it
-doesn't clash with the existing record for the live site. When the record
-resolves, ACM usually issues within a few minutes. The stack then creates
-the distribution (several minutes more) and the alias records, and finishes.
-ACM keeps trying for up to 72 hours. After that the certificate fails and
-the stack rolls back. The bucket and hosted zone are retained, and the next
-deploy needs a new CNAME.
-
-CloudFormation also writes the same CNAME into the new hosted zone, so
-renewals keep working after delegation. Once the zone is delegated,
-delete the parent-zone copy.
-
-`aws cloudformation deploy` stops waiting after about an hour. If you need
-longer, the stack keeps going; run `infra/deploy.sh wait` to wait again and
-print the outputs.
-
-**4. Upload the site:**
-
-```sh
-infra/deploy.sh upload
-```
-
-This checks that no file exists in both `site/` and `static/`. Then, per file
-extension, it runs
+`upload` checks that no file exists in both `site/` and `static/`. Then, per
+file extension, it runs
 `aws s3 sync apps/drug-explorer/<dir>/ s3://<BucketName>/ --exclude "*" --include "*.<ext>" --content-type <type>`
-for `site/`, `static/` and `errors/` (which holds `404.html`). It uses these types:
+for `site/`, `static/` and `errors/` (which holds `404.html`), with these types:
 
 | Extension | Content-Type |
 |---|---|
@@ -169,57 +241,26 @@ for `site/`, `static/` and `errors/` (which holds `404.html`). It uses these typ
 | `.ico` | `image/vnd.microsoft.icon` |
 
 An extension not in this table stops the upload. `.DS_Store` files are
-skipped. Afterwards the script compares the object count with the local
-file count (846) and prints the Content-Type of four sample objects.
+skipped. Afterwards the script compares the object count with the local file
+count (846), prints the Content-Type of four sample objects, and invalidates
+`/*` (skip with `--no-invalidate`). `sync` doesn't delete objects that were
+removed locally.
 
-**5. Check the deployed function:**
+### Creating the stack from scratch
 
-```sh
-infra/deploy.sh verify-function   # LIVE code == rewrite.js
-infra/deploy.sh test-function     # aws cloudfront test-function on 10 URLs
-```
+Only needed if the stack is ever recreated. The stack waits at the
+certificate until ACM sees its DNS validation CNAME; `deploy.sh execute`
+prints the record as soon as ACM issues it (again with
+`infra/deploy.sh validation-record`). The new hosted zone answers for the
+domain only after the parent zone delegates to it, so add the CNAME in the
+parent zone `gehlenborglab.org` too, then delete it there once the domain is
+delegated to the zone's `NameServers`. ACM keeps trying for up to 72 hours;
+after that the certificate fails and the stack rolls back. The record can't be
+a stack Output: outputs only appear once the stack finishes.
 
-`test-function` runs `python3 infra/test_function.py <function name>`, taking
-the name from the `FunctionArn` output (the part after `function/`). That
-builds each event with `test_rewrite.to_event()` and calls
-`aws cloudfront test-function --stage LIVE`. It checks the rewritten URI for:
+### DNS rollback
 
-- `/api/diseases`
-- two predictions URLs (one with a grouped ID)
-- two pairs
-- `/` and `/data/node_name_dict.json`
-- a static asset
-- an extra parameter
-- a missing parameter
-
-**6. Browser check against the CloudFront domain:**
-
-```sh
-infra/deploy.sh browser-check
-```
-
-This runs `uv run --with playwright python tests/browser_check.py https://<CloudFrontDomainName>`
-(see `apps/drug-explorer/README.md`). Use the `*.cloudfront.net` domain:
-until cutover the custom domain still points at the live Elastic Beanstalk site.
-
-`infra/deploy.sh outputs` prints the outputs:
-
-- `BucketName`
-- `CloudFrontDomainName`
-- `DistributionId`
-- `FunctionArn`
-- `HostedZoneId`
-- `NameServers` (four, comma-separated)
-- `CertificateArn`
-
-## Cutover (later; not part of this stack)
-
-1. In the parent zone, replace the existing `drugexplorer` record with an NS record listing the four `NameServers`.
-   - Route 53 won't allow an NS record alongside a CNAME of the same name.
-2. Remove the parent-zone validation CNAME.
-
-## Updating content
-
-Re-run `infra/deploy.sh upload`; `sync` only sends changed files. CloudFront
-caches for up to a day (the cache policy's default TTL), so then invalidate:
-`aws cloudfront create-invalidation --distribution-id <DistributionId> --paths "/*"`.
+`gehlenborglab.org` delegates `drugexplorer.gehlenborglab.org` to this stack's
+hosted zone with an NS record listing its four `NameServers` (since December
+10, 2026). Rolling back to the old site means replacing that NS record in the
+parent zone with the previous record, as one Route 53 change batch.
