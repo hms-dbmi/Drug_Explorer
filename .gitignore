@@ -34,3 +34,8 @@ __pycache__/
 .elasticbeanstalk/*
 !.elasticbeanstalk/*.cfg.yml
 !.elasticbeanstalk/*.global.yml
+
+# Route 53 cutover change batches (local only)
+/drugexplorer-before.json
+/cutover.json
+/rollback.json
