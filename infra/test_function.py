@@ -11,6 +11,7 @@ calls describe-function and test-function.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -44,9 +45,13 @@ def aws(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("name", help="CloudFront Function name (stack output FunctionName)")
+    parser.add_argument("name", help="CloudFront Function name or ARN (stack output FunctionArn)")
     parser.add_argument("--stage", default="LIVE", choices=["LIVE", "DEVELOPMENT"])
     args = parser.parse_args()
+    # The CLI's --name takes the bare name: the part of an ARN after "function/".
+    args.name = args.name.rsplit("function/", 1)[-1]
+    if args.name == "None" or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", args.name):
+        sys.exit(f"not a CloudFront Function name: {args.name!r}")
 
     etag = json.loads(aws("describe-function", "--name", args.name, "--stage", args.stage))["ETag"]
     failures = 0

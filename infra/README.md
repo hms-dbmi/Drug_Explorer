@@ -166,7 +166,8 @@ infra/deploy.sh verify-function   # LIVE code == rewrite.js
 infra/deploy.sh test-function     # aws cloudfront test-function on 10 URLs
 ```
 
-`test-function` runs `python3 infra/test_function.py <FunctionName>`. That
+`test-function` runs `python3 infra/test_function.py <function name>`, taking
+the name from the `FunctionArn` output (the part after `function/`). That
 builds each event with `test_rewrite.to_event()` and calls
 `aws cloudfront test-function --stage LIVE`. It checks the rewritten URI for:
 
@@ -193,7 +194,7 @@ until cutover the custom domain still points at the live Elastic Beanstalk site.
 - `BucketName`
 - `CloudFrontDomainName`
 - `DistributionId`
-- `FunctionName`
+- `FunctionArn`
 - `HostedZoneId`
 - `NameServers` (four, comma-separated)
 - `CertificateArn`

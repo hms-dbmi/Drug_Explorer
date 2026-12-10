@@ -32,6 +32,20 @@ output() {
     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text
 }
 
+# The FunctionArn output is arn:<partition>:cloudfront::<account>:function/<name>;
+# the CloudFront CLI's --name wants the bare name, the part after "function/".
+function_name() {
+  local value name
+  value=$(output FunctionArn)
+  name=${value##*function/}
+  # "None" is what --output text prints when the stack has no such output.
+  if [ "$value" = None ] || ! [[ "$name" =~ ^[a-zA-Z0-9_-]{1,64}$ ]]; then
+    echo "could not get a function name from stack output FunctionArn: '$value'" >&2
+    exit 1
+  fi
+  echo "$name"
+}
+
 cfn_lint() {
   if command -v uvx >/dev/null; then uvx cfn-lint "$@"; else cfn-lint "$@"; fi
 }
@@ -185,7 +199,7 @@ EOF
 
 cmd_verify_function() {
   local name tmp
-  name=$(output FunctionName)
+  name=$(function_name)
   tmp=$(mktemp)
   aws cloudfront get-function --name "$name" --stage LIVE "$tmp" >/dev/null
   if cmp -s "$tmp" "$APP/rewrite.js"; then
@@ -199,7 +213,9 @@ cmd_verify_function() {
 }
 
 cmd_test_function() {
-  python3 "$INFRA/test_function.py" "$(output FunctionName)"
+  local name
+  name=$(function_name)
+  python3 "$INFRA/test_function.py" "$name"
 }
 
 cmd_browser_check() {

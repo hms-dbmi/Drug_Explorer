@@ -254,8 +254,8 @@ Outputs:
   DistributionId:
     Description: CloudFront distribution ID (for invalidations)
     Value: !Ref Distribution
-  FunctionName:
-    Description: CloudFront Function running rewrite.js
+  FunctionArn:
+    Description: ARN of the CloudFront Function running rewrite.js (the name is the part after function/)
     Value: !Ref RewriteFunction
   HostedZoneId:
     Description: Route 53 hosted zone for the site domain
