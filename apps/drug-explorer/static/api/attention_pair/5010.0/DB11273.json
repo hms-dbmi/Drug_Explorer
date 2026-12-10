@@ -1,0 +1,1754 @@
+{
+  "attention": {
+    "disease:5010.0": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00202", 
+              "nodeType": "drug", 
+              "score": 1.4983491
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "exposure_disease", 
+              "nodeId": "C006780", 
+              "nodeType": "exposure", 
+              "score": 1.4826697
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "exposure_disease", 
+              "nodeId": "D002104", 
+              "nodeType": "exposure", 
+              "score": 1.4134529
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "exposure_disease", 
+              "nodeId": "D008274", 
+              "nodeType": "exposure", 
+              "score": 1.052141
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "exposure_disease", 
+              "nodeId": "D007854", 
+              "nodeType": "exposure", 
+              "score": 0.96906537
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "exposure_disease", 
+              "nodeId": "D013458", 
+              "nodeType": "exposure", 
+              "score": 0.8834183
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "exposure_disease", 
+              "nodeId": "D001151", 
+              "nodeType": "exposure", 
+              "score": 0.7984915
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_disease_phenotype", 
+              "nodeId": "6704.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 1.0015031
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-9009391", 
+              "nodeType": "pathway", 
+              "score": 0.86917716
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-525793", 
+              "nodeType": "pathway", 
+              "score": 0.82700527
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB00945", 
+              "nodeType": "drug", 
+              "score": 0.8253083
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0004811", 
+              "nodeType": "anatomy", 
+              "score": 0.52705187
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00835", 
+              "nodeType": "drug", 
+              "score": 0.5009606
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB12017", 
+              "nodeType": "drug", 
+              "score": 0.2948879
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "4040.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.07973912
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "4995_5267", 
+          "nodeType": "disease", 
+          "score": 7.8940456033999995
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "2697.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.058293056
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "80271.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.018290352
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "100507436.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.014296212
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "6714.0", 
+          "nodeType": "disease", 
+          "score": 5.24313392
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-1257604", 
+              "nodeType": "pathway", 
+              "score": 0.73450387
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-6811558", 
+              "nodeType": "pathway", 
+              "score": 0.5617313
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0004811", 
+              "nodeType": "anatomy", 
+              "score": 0.5610403
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-8939211", 
+              "nodeType": "pathway", 
+              "score": 0.47780392
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0002264", 
+              "nodeType": "anatomy", 
+              "score": 0.42776462
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-2219530", 
+              "nodeType": "pathway", 
+              "score": 0.34846434
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "2100.0", 
+          "nodeType": "gene/protein", 
+          "score": 3.72088039
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-8853884", 
+              "nodeType": "pathway", 
+              "score": 0.8267599
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-196299", 
+              "nodeType": "pathway", 
+              "score": 0.74937505
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-5358747", 
+              "nodeType": "pathway", 
+              "score": 0.73075205
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-5358749", 
+              "nodeType": "pathway", 
+              "score": 0.65519625
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-3769402", 
+              "nodeType": "pathway", 
+              "score": 0.6203898
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-4411364", 
+              "nodeType": "pathway", 
+              "score": 0.6202907
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "1499.0", 
+          "nodeType": "gene/protein", 
+          "score": 2.985591278345
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB01319", 
+              "nodeType": "drug", 
+              "score": 0.7340253
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00701", 
+              "nodeType": "drug", 
+              "score": 0.724108
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB00015", 
+              "nodeType": "drug", 
+              "score": 0.69813484
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB00009", 
+              "nodeType": "drug", 
+              "score": 0.63978845
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "indication", 
+              "nodeId": "DB00335", 
+              "nodeType": "drug", 
+              "score": 0.6326777
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00835", 
+              "nodeType": "drug", 
+              "score": 0.5960641
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "6716.0", 
+          "nodeType": "disease", 
+          "score": 6.3871440900000005
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0013541", 
+              "nodeType": "anatomy", 
+              "score": 0.4679341
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005634", 
+              "nodeType": "cellular_component", 
+              "score": 0.29866308
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0045202", 
+              "nodeType": "cellular_component", 
+              "score": 0.2223768
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001377", 
+              "nodeType": "anatomy", 
+              "score": 0.20882252
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0003126", 
+              "nodeType": "anatomy", 
+              "score": 0.2031
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001828", 
+              "nodeType": "anatomy", 
+              "score": 0.19625264
+            }
+          ], 
+          "edgeInfo": "disease_protein", 
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein", 
+          "score": 3.23504525
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00956", 
+              "nodeType": "drug", 
+              "score": 0.40088922
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00318", 
+              "nodeType": "drug", 
+              "score": 0.3866833
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB06691", 
+              "nodeType": "drug", 
+              "score": 0.3376969
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB08936", 
+              "nodeType": "drug", 
+              "score": 0.2637558
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00748", 
+              "nodeType": "drug", 
+              "score": 0.26346815
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00514", 
+              "nodeType": "drug", 
+              "score": 0.25129494
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "21661.0", 
+          "nodeType": "disease", 
+          "score": 4.3503255869999995
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00216", 
+              "nodeType": "drug", 
+              "score": 0.274883
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "contraindication", 
+              "nodeId": "DB00998", 
+              "nodeType": "drug", 
+              "score": 0.13051385
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "4846.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.10754105
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "11057.0", 
+              "nodeType": "disease", 
+              "score": 0.086289205
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "6271.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.06483708
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "5356_6812", 
+          "nodeType": "disease", 
+          "score": 5.731106629999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "3576.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.07904834
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "5328.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.029226564
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "6805.0", 
+          "nodeType": "disease", 
+          "score": 3.451441526244
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "4205.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.028273724
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "3847.0", 
+              "nodeType": "disease", 
+              "score": -0.00046657852
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "12011.0", 
+          "nodeType": "disease", 
+          "score": 3.7185055399999998
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "5355.0", 
+              "nodeType": "disease", 
+              "score": 0.07362051
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "4625.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.049757477
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "4878.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.03248326
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "3274.0", 
+              "nodeType": "gene/protein", 
+              "score": 0.029923063
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "disease_protein", 
+              "nodeId": "5581.0", 
+              "nodeType": "gene/protein", 
+              "score": -7.2247485e-06
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "6715.0", 
+          "nodeType": "disease", 
+          "score": 3.17851206
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "disease_disease", 
+              "nodeId": "3847.0", 
+              "nodeType": "disease", 
+              "score": -0.0008795973
+            }
+          ], 
+          "edgeInfo": "disease_disease", 
+          "nodeId": "12586.0", 
+          "nodeType": "disease", 
+          "score": 3.79822549487
+        }
+      ], 
+      "edgeInfo": "", 
+      "nodeId": "5010.0", 
+      "nodeType": "disease", 
+      "score": 1
+    }, 
+    "drug:DB11273": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-390666", 
+              "nodeType": "pathway", 
+              "score": 0.8234396
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0004811", 
+              "nodeType": "anatomy", 
+              "score": 0.50668025
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "1945.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.33861482
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12533.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.30841595
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB04599", 
+              "nodeType": "drug", 
+              "score": 0.30662912
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01186", 
+              "nodeType": "drug", 
+              "score": 0.27060017
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB12177", 
+              "nodeType": "drug", 
+              "score": 0.26707986
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-112314", 
+              "nodeType": "pathway", 
+              "score": 0.5934981
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2615.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.47136575
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2104.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.44168675
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-418597", 
+              "nodeType": "pathway", 
+              "score": 0.3954455
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_molfunc_protein", 
+              "nodeId": "GO:0004930", 
+              "nodeType": "molecular_function", 
+              "score": 0.28909427
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12531.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.282484
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3356.0", 
+          "nodeType": "gene/protein", 
+          "score": 12.778346999999998
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0002264", 
+              "nodeType": "anatomy", 
+              "score": 0.46820962
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001476", 
+              "nodeType": "anatomy", 
+              "score": 0.40137517
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001150", 
+              "nodeType": "anatomy", 
+              "score": 0.30362606
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001134", 
+              "nodeType": "anatomy", 
+              "score": 0.2682799
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0003881", 
+              "nodeType": "anatomy", 
+              "score": 0.24669251
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001976", 
+              "nodeType": "anatomy", 
+              "score": 0.2338019
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3355.0", 
+          "nodeType": "gene/protein", 
+          "score": 14.602470239999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.23892993
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0045202", 
+              "nodeType": "cellular_component", 
+              "score": 0.22154762
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00898", 
+              "nodeType": "drug", 
+              "score": 0.18440141
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00715", 
+              "nodeType": "drug", 
+              "score": 0.170705
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005886", 
+              "nodeType": "cellular_component", 
+              "score": 0.17070168
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005887", 
+              "nodeType": "cellular_component", 
+              "score": 0.1598144
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "285242.0", 
+          "nodeType": "gene/protein", 
+          "score": 13.41468506
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001302", 
+              "nodeType": "anatomy", 
+              "score": 0.3424212
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0001135", 
+              "nodeType": "anatomy", 
+              "score": 0.25168723
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01186", 
+              "nodeType": "drug", 
+              "score": 0.24550557
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.22386986
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01221", 
+              "nodeType": "drug", 
+              "score": 0.22266184
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01392", 
+              "nodeType": "drug", 
+              "score": 0.22177354
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3352.0", 
+          "nodeType": "gene/protein", 
+          "score": 15.272792630000001
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0004811", 
+              "nodeType": "anatomy", 
+              "score": 0.40018538
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0013541", 
+              "nodeType": "anatomy", 
+              "score": 0.3410677
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00960", 
+              "nodeType": "drug", 
+              "score": 0.32975233
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_molfunc_protein", 
+              "nodeId": "GO:0004930", 
+              "nodeType": "molecular_function", 
+              "score": 0.29198205
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "7359.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.2912989
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01186", 
+              "nodeType": "drug", 
+              "score": 0.2832894
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3351.0", 
+          "nodeType": "gene/protein", 
+          "score": 14.6614468
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "1945.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.41067228
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "2322.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.36689177
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "7359.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.3667364
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "1662.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.34522006
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "12531.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.34175754
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "30186.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.3246612
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3350.0", 
+          "nodeType": "gene/protein", 
+          "score": 13.87891776
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB08838", 
+              "nodeType": "drug", 
+              "score": 0.29020774
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_molfunc_protein", 
+              "nodeId": "GO:0004930", 
+              "nodeType": "molecular_function", 
+              "score": 0.28255695
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00268", 
+              "nodeType": "drug", 
+              "score": 0.25328013
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01186", 
+              "nodeType": "drug", 
+              "score": 0.24466625
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB06229", 
+              "nodeType": "drug", 
+              "score": 0.2245629
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.22303052
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "152.0", 
+          "nodeType": "gene/protein", 
+          "score": 12.745237699999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_molfunc_protein", 
+              "nodeId": "GO:0004930", 
+              "nodeType": "molecular_function", 
+              "score": 0.32613266
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0013541", 
+              "nodeType": "anatomy", 
+              "score": 0.30723315
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_anatomy_protein_absent", 
+              "nodeId": "UBERON:0002264", 
+              "nodeType": "anatomy", 
+              "score": 0.23307513
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.22659351
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0045202", 
+              "nodeType": "cellular_component", 
+              "score": 0.21984054
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00458", 
+              "nodeType": "drug", 
+              "score": 0.21764661
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3363.0", 
+          "nodeType": "gene/protein", 
+          "score": 16.26036266
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01403", 
+              "nodeType": "drug", 
+              "score": 0.275788
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01186", 
+              "nodeType": "drug", 
+              "score": 0.26889047
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB06229", 
+              "nodeType": "drug", 
+              "score": 0.24878713
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09195", 
+              "nodeType": "drug", 
+              "score": 0.24695133
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01221", 
+              "nodeType": "drug", 
+              "score": 0.24604672
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01392", 
+              "nodeType": "drug", 
+              "score": 0.24515843
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3358.0", 
+          "nodeType": "gene/protein", 
+          "score": 16.1133055
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.22618523
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_pathway_protein", 
+              "nodeId": "R-HSA-112314", 
+              "nodeType": "pathway", 
+              "score": 0.19678931
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0009986", 
+              "nodeType": "cellular_component", 
+              "score": 0.1826756
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:1904602", 
+              "nodeType": "cellular_component", 
+              "score": 0.1645183
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00715", 
+              "nodeType": "drug", 
+              "score": 0.15796033
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005887", 
+              "nodeType": "cellular_component", 
+              "score": 0.15225045
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "9177.0", 
+          "nodeType": "gene/protein", 
+          "score": 13.749843239999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_phenotype_protein", 
+              "nodeId": "11675.0", 
+              "nodeType": "effect/phenotype", 
+              "score": 0.28052962
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.22533152
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0045202", 
+              "nodeType": "cellular_component", 
+              "score": 0.21908091
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0016020", 
+              "nodeType": "cellular_component", 
+              "score": 0.21369007
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0030425", 
+              "nodeType": "cellular_component", 
+              "score": 0.20398727
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB08810", 
+              "nodeType": "drug", 
+              "score": 0.19016835
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3360.0", 
+          "nodeType": "gene/protein", 
+          "score": 13.096244559999999
+        }, 
+        {
+          "children": [
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0030425", 
+              "nodeType": "cellular_component", 
+              "score": 0.20571032
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB09304", 
+              "nodeType": "drug", 
+              "score": 0.20437068
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB01221", 
+              "nodeType": "drug", 
+              "score": 0.20316267
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005886", 
+              "nodeType": "cellular_component", 
+              "score": 0.169958
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "rev_cellcomp_protein", 
+              "nodeId": "GO:0005887", 
+              "nodeType": "cellular_component", 
+              "score": 0.15907073
+            }, 
+            {
+              "children": [], 
+              "edgeInfo": "drug_targets", 
+              "nodeId": "DB00246", 
+              "nodeType": "drug", 
+              "score": 0.14932102
+            }
+          ], 
+          "edgeInfo": "rev_drug_targets", 
+          "nodeId": "3354.0", 
+          "nodeType": "gene/protein", 
+          "score": 13.72379194
+        }
+      ], 
+      "edgeInfo": "", 
+      "nodeId": "DB11273", 
+      "nodeType": "drug", 
+      "score": 1
+    }
+  }, 
+  "metapaths": [
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 12.778346999999998
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.50668025
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.5610403
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.72088039
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3356.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0004811", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "2100.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 14.6614468
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.40018538
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.5610403
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.72088039
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3351.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0004811", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "2100.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 16.26036266
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.3663509
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.5610403
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.72088039
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3363.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0004811", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "2100.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 14.602470239999999
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.46820962
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.42776462
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.72088039
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3355.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0002264", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "2100.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 16.26036266
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.23307513
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.42776462
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.72088039
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3363.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0002264", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "2100.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 12.778346999999998
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.50668025
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.52705187
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3356.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0004811", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 14.6614468
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.40018538
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.52705187
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3351.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0004811", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 16.26036266
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.3663509
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.52705187
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3363.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0004811", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 14.6614468
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.3410677
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.4679341
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3351.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0013541", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 16.26036266
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.30723315
+        }, 
+        {
+          "edgeInfo": "rev_anatomy_protein_absent", 
+          "score": 0.4679341
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3363.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "UBERON:0013541", 
+          "nodeType": "anatomy"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 13.41468506
+        }, 
+        {
+          "edgeInfo": "rev_cellcomp_protein", 
+          "score": 0.22154762
+        }, 
+        {
+          "edgeInfo": "rev_cellcomp_protein", 
+          "score": 0.2223768
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "285242.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "GO:0045202", 
+          "nodeType": "cellular_component"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 16.26036266
+        }, 
+        {
+          "edgeInfo": "rev_cellcomp_protein", 
+          "score": 0.21984054
+        }, 
+        {
+          "edgeInfo": "rev_cellcomp_protein", 
+          "score": 0.2223768
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3363.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "GO:0045202", 
+          "nodeType": "cellular_component"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }, 
+    {
+      "edges": [
+        {
+          "edgeInfo": "rev_drug_targets", 
+          "score": 13.096244559999999
+        }, 
+        {
+          "edgeInfo": "rev_cellcomp_protein", 
+          "score": 0.21908091
+        }, 
+        {
+          "edgeInfo": "rev_cellcomp_protein", 
+          "score": 0.2223768
+        }, 
+        {
+          "edgeInfo": "disease_protein", 
+          "score": 3.23504525
+        }
+      ], 
+      "nodes": [
+        {
+          "nodeId": "DB11273", 
+          "nodeType": "drug"
+        }, 
+        {
+          "nodeId": "3360.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "GO:0045202", 
+          "nodeType": "cellular_component"
+        }, 
+        {
+          "nodeId": "221692.0", 
+          "nodeType": "gene/protein"
+        }, 
+        {
+          "nodeId": "5010.0", 
+          "nodeType": "disease"
+        }
+      ]
+    }
+  ]
+}

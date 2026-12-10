@@ -1,0 +1,292 @@
+{
+  "metapath_summary": [
+    {
+      "count": [
+        1, 
+        1, 
+        21, 
+        8, 
+        5, 
+        7, 
+        1, 
+        2, 
+        1, 
+        0, 
+        4, 
+        1, 
+        1, 
+        8, 
+        0, 
+        7
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "anatomy", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 68
+    }, 
+    {
+      "count": [
+        0, 
+        2, 
+        7, 
+        3, 
+        0, 
+        0, 
+        1, 
+        3, 
+        2, 
+        0, 
+        1, 
+        0, 
+        2, 
+        1, 
+        6, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "cellular_component", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 28
+    }, 
+    {
+      "count": [
+        0, 
+        2, 
+        8, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "pathway", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 10
+    }, 
+    {
+      "count": [
+        0, 
+        2, 
+        3, 
+        0, 
+        0, 
+        0, 
+        0, 
+        1, 
+        1, 
+        0, 
+        0, 
+        0, 
+        1, 
+        0, 
+        1, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 9
+    }, 
+    {
+      "count": [
+        0, 
+        0, 
+        1, 
+        1, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        1, 
+        1, 
+        0, 
+        1, 
+        0, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "effect/phenotype", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 5
+    }, 
+    {
+      "count": [
+        0, 
+        2, 
+        2, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "exposure", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 4
+    }, 
+    {
+      "count": [
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        1, 
+        1, 
+        0, 
+        0, 
+        0, 
+        1, 
+        0, 
+        1, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "exposure", 
+        "disease", 
+        "disease"
+      ], 
+      "sum": 4
+    }, 
+    {
+      "count": [
+        0, 
+        0, 
+        0, 
+        0, 
+        1, 
+        0, 
+        0, 
+        1, 
+        1, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0, 
+        0
+      ], 
+      "nodeTypes": [
+        "drug", 
+        "gene/protein", 
+        "drug", 
+        "gene/protein", 
+        "disease"
+      ], 
+      "sum": 3
+    }
+  ], 
+  "predictions": [
+    {
+      "id": "DB00672", 
+      "score": 1
+    }, 
+    {
+      "id": "DB00989", 
+      "score": 0.9602347215016683
+    }, 
+    {
+      "id": "DB00674", 
+      "score": 0.8447705109914144
+    }, 
+    {
+      "id": "DB01016", 
+      "score": 0.83766770362854
+    }, 
+    {
+      "id": "DB01124", 
+      "score": 0.8288944562276205
+    }, 
+    {
+      "id": "DB11275", 
+      "score": 0.820565382639567
+    }, 
+    {
+      "id": "DB06335", 
+      "score": 0.8107646306355795
+    }, 
+    {
+      "id": "DB00731", 
+      "score": 0.8102653821309408
+    }, 
+    {
+      "id": "DB00912", 
+      "score": 0.8085983594258627
+    }, 
+    {
+      "id": "DB00323", 
+      "score": 0.7926751772562662
+    }, 
+    {
+      "id": "DB01173", 
+      "score": 0.7895043690999349
+    }, 
+    {
+      "id": "DB00839", 
+      "score": 0.7593231201171875
+    }, 
+    {
+      "id": "DB01067", 
+      "score": 0.7515254020690918
+    }, 
+    {
+      "id": "DB01186", 
+      "score": 0.7507081031799316
+    }, 
+    {
+      "id": "DB01132", 
+      "score": 0.7504056294759115
+    }, 
+    {
+      "id": "DB01235", 
+      "score": 0.7182252407073975
+    }
+  ]
+}

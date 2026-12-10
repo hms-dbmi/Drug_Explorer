@@ -1,4 +1,13 @@
 # A Visual Explanation Interface for GNN-based Drug Repurposing
+
+## Current status
+
+- **Drug Explorer** is live as a static site at https://drugexplorer.gehlenborglab.org. See [apps/drug-explorer/README.md](apps/drug-explorer/README.md).
+- **TxGNN**: migration in progress.
+- The legacy files at the repo root (`src/`, `public/`, `application.py`, the `drug_server` submodule, `drugExplorer_quickstart.zip`) are kept for now and will be reorganized after the TxGNN migration.
+
+The original project description follows.
+
 ![!interface](https://github.com/wangqianwen0418/Drug_Explorer/blob/master/imgs/interface.jpg)
 
 **Interactive Online Demo:** <http://drugexplorer.gehlenborglab.org>  

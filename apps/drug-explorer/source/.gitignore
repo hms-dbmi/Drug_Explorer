@@ -1,0 +1,13 @@
+
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+!.elasticbeanstalk/*.config.yml
+!.elasticbeanstalk/config.yml
+__pycache__/
+build/
+data/
+collab_delivery
+node_emb_disease_sim/
+*.pem

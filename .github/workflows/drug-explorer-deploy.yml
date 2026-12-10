@@ -1,0 +1,105 @@
+# Production deploy of the static Drug Explorer (infra/deploy.sh) after a push
+# to master. The job runs in the "production" environment: it waits for a
+# required reviewer, and only that environment can assume the AWS deploy role
+# (infra/github-oidc.yaml). See infra/README.md.
+name: Drug Explorer deploy
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "apps/drug-explorer/**"
+      - "infra/**"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: drug-explorer-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: https://drugexplorer.gehlenborglab.org
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SITE_DOMAIN: drugexplorer.gehlenborglab.org
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      - name: Set up Node (runs rewrite.js)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+
+      # Same checks as drug-explorer-checks.yml, before any AWS credentials exist.
+      - name: Verify captured files against the manifest (no network)
+        run: python3 apps/drug-explorer/capture.py --verify
+
+      - name: Test rewrite.js
+        run: python3 apps/drug-explorer/test_rewrite.py
+
+      - name: Install cfn-lint and Playwright
+        run: python3 -m pip install --disable-pip-version-check "cfn-lint==1.62.0" "playwright==1.65.3"
+
+      - name: Render the template
+        run: python3 infra/render.py
+
+      - name: cfn-lint the rendered template
+        run: cfn-lint infra/build/drug-explorer-static.rendered.yaml
+
+      # The params file is gitignored, so the working tree stays clean for deploy.sh.
+      - name: Write the stack parameters
+        run: |
+          printf '{"DomainName": "%s"}\n' "$SITE_DOMAIN" > infra/drug-explorer-static.params.json
+
+      - name: Get AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+          role-session-name: drug-explorer-deploy-${{ github.run_id }}
+
+      # Lists every resource change (action, replacement) in the job summary.
+      - name: Create the change set
+        env:
+          CFN_EXECUTION_ROLE_ARN: ${{ vars.CFN_EXECUTION_ROLE_ARN }}
+        run: infra/deploy.sh changeset
+
+      - name: Execute the change set
+        run: infra/deploy.sh execute --yes
+
+      - name: Upload the site
+        run: infra/deploy.sh upload --no-invalidate
+
+      - name: Invalidate CloudFront
+        run: infra/deploy.sh invalidate
+
+      - name: Verify the LIVE function code
+        run: infra/deploy.sh verify-function
+
+      - name: Test the function in CloudFront
+        run: infra/deploy.sh test-function
+
+      # Uses the runner's Google Chrome (browser_check.py uses channel="chrome").
+      - name: Browser check against the live site
+        run: infra/deploy.sh browser-check "https://$SITE_DOMAIN"
+
+      - name: Show stack outputs and deployed commit
+        if: always()
+        run: infra/deploy.sh outputs

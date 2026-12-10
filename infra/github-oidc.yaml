@@ -1,0 +1,393 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  GitHub Actions deploy access for the Drug Explorer static site: the GitHub
+  OIDC provider, a deploy role for the production
+  environment of hms-dbmi/Drug_Explorer, and the CloudFormation execution role
+  for the drug-explorer-static stack.
+
+# Run once by an account admin (done December 2026). Contributors never need
+# this; only run it to rebuild or change the GitHub deploy roles.
+#
+#   aws cloudformation deploy --region us-east-1 --stack-name drug-explorer-github-oidc \
+#     --template-file infra/github-oidc.yaml --capabilities CAPABILITY_NAMED_IAM \
+#     --parameter-overrides ExistingOidcProviderArn=<ARN, or empty to create the provider> \
+#     --tags project=drug-explorer-migration ManagedBy=cloudformation
+#
+# Then set the GitHub environment variables AWS_DEPLOY_ROLE_ARN and
+# CFN_EXECUTION_ROLE_ARN from the outputs below.
+
+Parameters:
+  ExistingOidcProviderArn:
+    Type: String
+    Default: ""
+    Description: >-
+      ARN of the account's existing token.actions.githubusercontent.com OIDC
+      provider.
+    AllowedPattern: "^$|^arn:aws:iam::[0-9]{12}:oidc-provider/token\\.actions\\.githubusercontent\\.com$"
+  StaticStackName:
+    Type: String
+    Default: drug-explorer-static
+    Description: >-
+      Name of the site stack (STACK_NAME in infra/deploy.sh). Lower case,
+      because generated bucket names start with it.
+    AllowedPattern: "^[a-z][a-z0-9-]{0,62}$"
+  DomainName:
+    Type: String
+    Default: drugexplorer.gehlenborglab.org
+    Description: The site domain; DNS record changes and certificates are limited to it and its subdomains
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+  ProjectTag:
+    Type: String
+    Default: drug-explorer-migration
+    Description: Value of the project tag on the site stack's CloudFront distribution
+
+Rules:
+  UsEast1Only:
+    Assertions:
+      - Assert: !Equals [!Ref "AWS::Region", us-east-1]
+        AssertDescription: Deploy in us-east-1, next to the drug-explorer-static stack.
+
+Conditions:
+  CreateOidcProvider: !Equals [!Ref ExistingOidcProviderArn, ""]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+      # No ThumbprintList: IAM validates GitHub's certificate against its own
+      # trusted CAs for this provider, so the property is optional.
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # Assumed by .github/workflows/drug-explorer-deploy.yml. Only a job running in
+  # the "production" environment of hms-dbmi/Drug_Explorer gets a token whose
+  # sub matches; the environment's protection rules (required reviewers,
+  # master only) are what gate a deploy.
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: drug-explorer-github-deploy
+      Description: GitHub Actions deploys of drug-explorer-static (production environment only)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreateOidcProvider, !Ref GitHubOidcProvider, !Ref ExistingOidcProviderArn]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:hms-dbmi/Drug_Explorer:environment:production
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # deploy.sh changeset: change sets named drug-explorer-deploy-*,
+              # and only with the execution role below.
+              - Sid: CreateChangeSetWithExecutionRole
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StaticStackName}/*"
+                Condition:
+                  StringEquals:
+                    cloudformation:RoleArn: !GetAtt ExecutionRole.Arn
+                  StringLike:
+                    cloudformation:ChangeSetName: drug-explorer-deploy-*
+              - Sid: StackAndChangeSets
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResource
+                  # deploy.sh passes --tags; the stack tags are set with the change set.
+                  - cloudformation:TagResource
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StaticStackName}/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/drug-explorer-deploy-*/*"
+              - Sid: PassExecutionRoleToCloudFormation
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt ExecutionRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${StaticStackName}-*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceAccount: !Ref "AWS::AccountId"
+              - Sid: SiteObjects
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${StaticStackName}-*/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceAccount: !Ref "AWS::AccountId"
+              - Sid: Invalidate
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/project: !Ref ProjectTag
+              - Sid: CheckFunction
+                Effect: Allow
+                Action:
+                  - cloudfront:GetFunction
+                  - cloudfront:DescribeFunction
+                  - cloudfront:TestFunction
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/${StaticStackName}-*"
+              # deploy.sh validation-record (also polled while a new stack is created).
+              - Sid: ReadCertificate
+                Effect: Allow
+                Action: acm:DescribeCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:${AWS::Region}:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref StaticStackName
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: ManagedBy
+          Value: cloudformation
+
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: drug-explorer-cfn-execution
+      Description: CloudFormation execution role for the drug-explorer-static stack
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: manage-drug-explorer-static
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageSiteBuckets
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:ListTagsForResource
+                  - s3:TagResource
+                  - s3:UntagResource
+                  - s3:GetAccelerateConfiguration
+                  - s3:GetAnalyticsConfiguration
+                  - s3:GetBucketAbac
+                  - s3:GetBucketAcl
+                  - s3:GetBucketCORS
+                  - s3:GetBucketLogging
+                  - s3:GetBucketNotification
+                  - s3:GetBucketObjectLockConfiguration
+                  - s3:GetBucketOwnershipControls
+                  - s3:GetBucketPolicy
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketTagging
+                  - s3:GetBucketVersioning
+                  - s3:GetBucketWebsite
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetIntelligentTieringConfiguration
+                  - s3:GetInventoryConfiguration
+                  - s3:GetLifecycleConfiguration
+                  - s3:GetMetricsConfiguration
+                  - s3:GetReplicationConfiguration
+                  - s3:PutAccelerateConfiguration
+                  - s3:PutAnalyticsConfiguration
+                  - s3:PutBucketAbac
+                  - s3:PutBucketAcl
+                  - s3:PutBucketCORS
+                  - s3:PutBucketLogging
+                  - s3:PutBucketNotification
+                  - s3:PutBucketObjectLockConfiguration
+                  - s3:PutBucketOwnershipControls
+                  - s3:PutBucketPolicy
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:PutBucketTagging
+                  - s3:PutBucketVersioning
+                  - s3:PutBucketWebsite
+                  - s3:PutEncryptionConfiguration
+                  - s3:PutIntelligentTieringConfiguration
+                  - s3:PutInventoryConfiguration
+                  - s3:PutLifecycleConfiguration
+                  - s3:PutMetricsConfiguration
+                  - s3:PutReplicationConfiguration
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${StaticStackName}-*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceAccount: !Ref "AWS::AccountId"
+
+
+              - Sid: CreateDistributions
+                Effect: Allow
+                Action: cloudfront:CreateDistribution
+                Resource: "*"
+              - Sid: TagNewDistributions
+                Effect: Allow
+                Action: cloudfront:TagResource
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/project: !Ref ProjectTag
+              - Sid: ManageDistributions
+                Effect: Allow
+                Action:
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:DeleteDistribution
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:TagResource
+                  - cloudfront:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/project: !Ref ProjectTag
+
+              - Sid: CreateFunctions
+                Effect: Allow
+                Action: cloudfront:CreateFunction
+                Resource: "*"
+              - Sid: ManageFunctions
+                Effect: Allow
+                Action:
+                  - cloudfront:DescribeFunction
+                  - cloudfront:GetFunction
+                  - cloudfront:UpdateFunction
+                  - cloudfront:PublishFunction
+                  - cloudfront:DeleteFunction
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:TagResource
+                  - cloudfront:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/${StaticStackName}-*"
+
+
+              - Sid: CreatePolicies
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateCachePolicy
+                  - cloudfront:CreateResponseHeadersPolicy
+                  - cloudfront:CreateOriginAccessControl
+                Resource: "*"
+              - Sid: ManagePolicies
+                Effect: Allow
+                Action:
+                  - cloudfront:GetCachePolicy
+                  - cloudfront:UpdateCachePolicy
+                  - cloudfront:DeleteCachePolicy
+                  - cloudfront:GetResponseHeadersPolicy
+                  - cloudfront:UpdateResponseHeadersPolicy
+                  - cloudfront:DeleteResponseHeadersPolicy
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:UpdateOriginAccessControl
+                  - cloudfront:DeleteOriginAccessControl
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:cache-policy/*"
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:response-headers-policy/*"
+                  - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:origin-access-control/*"
+
+              - Sid: RequestCertificatesForTheDomain
+                Effect: Allow
+                Action: acm:RequestCertificate
+                Resource: "*"
+                Condition:
+                  ForAllValues:StringLike:
+                    acm:DomainNames:
+                      - !Ref DomainName
+                      - !Sub "*.${DomainName}"
+              - Sid: TagNewCertificates
+                Effect: Allow
+                Action: acm:AddTagsToCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:${AWS::Region}:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/aws:cloudformation:stack-name: !Ref StaticStackName
+              - Sid: ManageCertificates
+                Effect: Allow
+                Action:
+                  - acm:DescribeCertificate
+                  - acm:DeleteCertificate
+                  - acm:ListTagsForCertificate
+                  - acm:AddTagsToCertificate
+                  - acm:RemoveTagsFromCertificate
+                  - acm:UpdateCertificateOptions
+                Resource: !Sub "arn:${AWS::Partition}:acm:${AWS::Region}:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref StaticStackName
+
+
+              - Sid: CreateHostedZones
+                Effect: Allow
+                Action: route53:CreateHostedZone
+                Resource: "*"
+              - Sid: ManageHostedZones
+                Effect: Allow
+                Action:
+                  - route53:GetHostedZone
+                  - route53:DeleteHostedZone
+                  - route53:UpdateHostedZoneComment
+                  - route53:UpdateHostedZoneFeatures
+                  - route53:ListTagsForResource
+                  - route53:ChangeTagsForResource
+                  - route53:ListResourceRecordSets
+                  - route53:ListQueryLoggingConfigs
+                Resource: !Sub "arn:${AWS::Partition}:route53:::hostedzone/*"
+              - Sid: ChangeRecordsForTheDomainOnly
+                Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource: !Sub "arn:${AWS::Partition}:route53:::hostedzone/*"
+                Condition:
+                  ForAllValues:StringLike:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames:
+                      - !Ref DomainName
+                      - !Sub "*.${DomainName}"
+              - Sid: Route53ChangeStatus
+                Effect: Allow
+                Action: route53:GetChange
+                Resource: !Sub "arn:${AWS::Partition}:route53:::change/*"
+              - Sid: Route53ListZones
+                Effect: Allow
+                Action: route53:ListHostedZones
+                Resource: "*"
+      Tags:
+        - Key: project
+          Value: drug-explorer-migration
+        - Key: ManagedBy
+          Value: cloudformation
+
+Outputs:
+  DeployRoleArn:
+    Description: Set as the production environment variable AWS_DEPLOY_ROLE_ARN in GitHub
+    Value: !GetAtt DeployRole.Arn
+  ExecutionRoleArn:
+    Description: Set as the production environment variable CFN_EXECUTION_ROLE_ARN in GitHub (deploy.sh passes it as --role-arn)
+    Value: !GetAtt ExecutionRole.Arn
+  OidcProviderArn:
+    Description: The GitHub OIDC provider the deploy role trusts
+    Value: !If [CreateOidcProvider, !Ref GitHubOidcProvider, !Ref ExistingOidcProviderArn]
