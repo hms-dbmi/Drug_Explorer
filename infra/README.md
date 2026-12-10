@@ -23,7 +23,7 @@ the same file `test_rewrite.py` checks. Details are in
 | Origin access control | sigv4, always sign |
 | CloudFront Function | `apps/drug-explorer/rewrite.js`, viewer request, `cloudfront-js-2.0`, auto-published |
 | Cache policy | Path only: no query strings, headers or cookies; gzip and Brotli on |
-| Distribution | HTTP redirects to HTTPS, `TLSv1.2_2025`, SNI, compression, HTTP/2 and 3, IPv6, default root `index.html`, 403 → 404 (`/404.html`), alias = the domain |
+| Distribution | HTTP redirects to HTTPS, `TLSv1.2_2025`, SNI, compression, HTTP/2 and 3, IPv6, default root `index.html`, 403 → 404 (`/404.html`), alias = the domain, response headers policy `Managed-SimpleCORS` (see [CORS](#cors)) |
 | ACM certificate | The domain, DNS validation in the hosted zone |
 | Route 53 hosted zone | For the domain; delegated from the parent zone at cutover. Retained if the stack is deleted |
 | A and AAAA records | Aliases at the zone apex to the distribution |
@@ -33,6 +33,19 @@ Tags `project=drug-explorer-migration`, `environment=production`,
 bucket, function, hosted zone, certificate and distribution, and on the stack
 itself (`--tags`). The OAC, cache policy, bucket policy and record sets
 can't be tagged; those resource types have no Tags property.
+
+### CORS
+
+The default cache behavior uses the AWS managed response headers policy
+`Managed-SimpleCORS` (ID `60669652-455b-4ae9-85a4-c4c02393f86c`), which adds
+`Access-Control-Allow-Origin: *` to responses. It's there because the old
+Flask app sent that header, so a page on another origin that fetched the API
+keeps working.
+
+The policy doesn't answer preflight requests. A caller that needs one (for
+example a request with a custom header or a JSON `Content-Type`) would need
+`Managed-CORS-With-Preflight` instead, plus `OPTIONS` in the behavior's
+`AllowedMethods` (currently only `GET` and `HEAD`).
 
 ## Parameters
 

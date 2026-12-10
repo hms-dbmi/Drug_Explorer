@@ -194,6 +194,9 @@ Resources:
           AllowedMethods: [GET, HEAD]
           CachedMethods: [GET, HEAD]
           CachePolicyId: !Ref CachePolicy
+          # Managed-SimpleCORS: adds Access-Control-Allow-Origin: *, as the old
+          # Flask app sent. No preflight support; see infra/README.md.
+          ResponseHeadersPolicyId: 60669652-455b-4ae9-85a4-c4c02393f86c
           Compress: true
           FunctionAssociations:
             - EventType: viewer-request
