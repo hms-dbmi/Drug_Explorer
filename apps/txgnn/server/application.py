@@ -30,6 +30,11 @@ def create_app():
     def hello():
         return 'hello world'
 
+    # Liveness for the container HEALTHCHECK: no database query, no details.
+    @app.route('/healthz')
+    def healthz():
+        return {'status': 'ok'}
+
     app.register_blueprint(api, url_prefix='/api')
     app.register_blueprint(vis, url_prefix='/')
 
