@@ -1,4 +1,5 @@
 import json
+import re
 import numpy as np
 
 import flask
@@ -8,6 +9,31 @@ from utils import better_json_encoder
 from database import get_db
 
 api = Blueprint('api', __name__)
+
+# Disease and drug IDs in the data use only letters, digits, '.', '_' and '-'.
+# The longest disease ID (several grouped IDs joined by '_') is 523 characters;
+# drug IDs look like DB01438. Anything else is rejected before it reaches
+# Neo4j, and accepted values are still passed only as query parameters.
+_ID_PATTERN = re.compile(r'[A-Za-z0-9._-]+')
+_MAX_LEN = {'disease': 600, 'drug': 64}
+
+
+class InvalidParameter(ValueError):
+    pass
+
+
+def _id_arg(name, kind):
+    value = request.args.get(name, None, type=str)
+    if not value:
+        raise InvalidParameter('missing parameter: {}'.format(name))
+    if len(value) > _MAX_LEN[kind] or not _ID_PATTERN.fullmatch(value):
+        raise InvalidParameter('invalid parameter: {}'.format(name))
+    return value
+
+
+@api.errorhandler(InvalidParameter)
+def _bad_request(e):
+    return jsonify({'error': str(e)}), 400
 
 # Not required as Flask 3 removed the old JSON encoder API.
 # api.json_encoder = better_json_encoder(flask.json.JSONEncoder)
@@ -37,8 +63,8 @@ def get_attention():
     :return: {'key': attentionTree}
     E.g.: [base_url]/api/attention?disease=0&drug=0
     '''
-    disease_id = request.args.get('disease', None, type=str)
-    drug_id = request.args.get('drug', None, type=str)
+    disease_id = _id_arg('disease', 'disease')
+    drug_id = _id_arg('drug', 'drug')
 
     db = get_db()
     attention = {}
@@ -61,8 +87,8 @@ def get_attention_pair():
     :return: {'attention': {key: attentionTree}, 'paths': path[]}
     E.g.: [base_url]/api/attention_pair?disease=0&drug=0
     '''
-    disease_id = request.args.get('disease', None, type=str)
-    drug_id = request.args.get('drug', None, type=str)
+    disease_id = _id_arg('disease', 'disease')
+    drug_id = _id_arg('drug', 'drug')
 
     db = get_db()
     res = db.query_attention_pair(disease_id, drug_id)
@@ -81,12 +107,14 @@ def get_drug_predictions():
         metapath_summary: {node_types: string[], count: number}[]
         }
     '''
-    disease_id = request.args.get('disease_id', None, type=str)
+    disease_id = _id_arg('disease_id', 'disease')
     db = get_db()
+    # Fixed on the server; the request can't ask for more.
     QUERY_N = 200
     predictions = db.query_predicted_drugs(
         disease_id=disease_id, query_n = QUERY_N)
+    if predictions is None:
+        return jsonify({'error': 'unknown disease'}), 404
 
-    # summary = db.query_metapath_summary(top_n=top_n)
 
     return jsonify(predictions)

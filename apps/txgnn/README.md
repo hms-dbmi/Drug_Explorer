@@ -51,6 +51,7 @@ February 21–22, 2024. It was compared file by file with git:
 | `NEO4J_USER` | yes | Neo4j user (read access is enough for the server) |
 | `NEO4J_PASSWORD` | yes | Its password |
 | `NEO4J_DATABASE` | no | Database name; default `neo4j` |
+| `NEO4J_QUERY_TIMEOUT` | no | Seconds before Neo4j stops a read query; default 20 |
 | `WEB_CONCURRENCY` | no | gunicorn worker processes; default 2 |
 | `GUNICORN_THREADS` | no | Threads per worker; default 4 |
 
@@ -90,6 +91,18 @@ To stop and clean up:
 docker rm -f txgnn-server txgnn-neo4j && docker network rm txgnn-local
 ```
 
+## Tests
+
+```bash
+cd apps/txgnn/server
+python3.13 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt -r tests/requirements.txt
+python -m pytest tests
+```
+
+The tests use a fake Neo4j session, so no database is needed. `tests/` is not
+part of the image.
+
 ## Routes
 
 | Route | What it returns |
@@ -112,6 +125,7 @@ docker rm -f txgnn-server txgnn-neo4j && docker network rm txgnn-local
 | `server/requirements.txt`, `server/requirements.lock` | Direct dependencies, and the hash-pinned lock the image installs from |
 | `server/build/` | Compiled front end (see above) |
 | `server/txgnn_data_v2/` | Data files the front end loads |
+| `server/tests/` | Tests (input validation, query construction, static files, headers); not part of the image |
 | `server/colab_delivery/process.py` | Offline data preparation; not part of the image |
 
 ## Loading the database

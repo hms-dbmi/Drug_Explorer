@@ -2,8 +2,7 @@
 import atexit
 import logging
 
-from neo4j import GraphDatabase
-from neo4j.exceptions import ServiceUnavailable
+from neo4j import GraphDatabase, unit_of_work
 
 import pandas as pd
 import os
@@ -12,6 +11,39 @@ import json
 from config import SERVER_ROOT
 # %%
 from flask import current_app, g
+
+logger = logging.getLogger(__name__)
+
+# Labels and relationship types can't be Cypher parameters, so every one that
+# goes into a query string is checked against these allowlists and quoted.
+# They come from the data files the front end uses.
+_DATA = os.path.join(SERVER_ROOT, 'txgnn_data_v2')
+with open(os.path.join(_DATA, 'node_types.json')) as _f:
+    NODE_LABELS = frozenset(json.load(_f))
+with open(os.path.join(_DATA, 'edge_types.json')) as _f:
+    _EDGE_TYPES = set(json.load(_f))
+# Relationship types the offline loader deletes (see Neo4jApp.not_cool_rel).
+_LOADER_ONLY_TYPES = {'disease_phenotype_negative'}
+REL_TYPES = frozenset(
+    _EDGE_TYPES | _LOADER_ONLY_TYPES
+    | {'rev_' + t for t in _EDGE_TYPES | _LOADER_ONLY_TYPES})
+
+# Upper bound for one read transaction, in seconds (Neo4j stops the query).
+QUERY_TIMEOUT = float(os.environ.get('NEO4J_QUERY_TIMEOUT', '20'))
+
+
+def cypher_label(name):
+    """Return an allowlisted node label, quoted for Cypher."""
+    if name not in NODE_LABELS:
+        raise ValueError('unknown node label')
+    return '`{}`'.format(name)
+
+
+def cypher_rel_type(name):
+    """Return an allowlisted relationship type, quoted for Cypher."""
+    if name not in REL_TYPES:
+        raise ValueError('unknown relationship type')
+    return '`{}`'.format(name)
 
 
 _driver = None
@@ -96,7 +128,7 @@ class Neo4jApp:
             self.create_session()
 
         def delete_all(tx, node):
-            tx.run('MATCH (n: `{}`) DETACH DELETE n'.format(node))
+            tx.run('MATCH (n:{}) DETACH DELETE n'.format(cypher_label(node)))
 
         for node_type in self.node_types:
             self.session.execute_write(delete_all, node_type)
@@ -108,10 +140,10 @@ class Neo4jApp:
 
         for pre in Neo4jApp.not_cool_node_pre:
             self.session.execute_write(
-                    lambda tx: tx.run('MATCH (n: `gene/protein`) WHERE n.name STARTS WITH "{}" DETACH DELETE n'.format(pre)))
+                    lambda tx: tx.run('MATCH (n:`gene/protein`) WHERE n.name STARTS WITH $prefix DETACH DELETE n', prefix=pre))
         for rel in Neo4jApp.not_cool_rel:
             self.session.execute_write(
-                lambda tx: tx.run('MATCH ()-[r:{}]->() DELETE r'.format(rel)))
+                lambda tx: tx.run('MATCH ()-[r:{}]->() DELETE r'.format(cypher_rel_type(rel))))
 
     def create_index(self):
 
@@ -120,7 +152,7 @@ class Neo4jApp:
 
         def create_singel_index(tx, node_label):
             tx.run(
-                'CREATE INDEX IF NOT EXISTS FOR (n: `{}` ) ON (n.id)'.format(node_label))
+                'CREATE INDEX IF NOT EXISTS FOR (n:{}) ON (n.id)'.format(cypher_label(node_label)))
 
         for node_type in self.node_types:
             self.session.execute_write(
@@ -157,13 +189,14 @@ class Neo4jApp:
         def commit_batch_attention(tx, x_type, y_type, relation, lines):
             query = (
                 'UNWIND $lines as line '
-                'MERGE (node1: `{x_type}` {{ id: line.x_id }}) '
+                'MERGE (node1:{x_type} {{ id: line.x_id }}) '
                 'ON CREATE SET node1.name = line.x_name '
-                'MERGE (node2: `{y_type}` {{ id: line.y_id }}) '
+                'MERGE (node2:{y_type} {{ id: line.y_id }}) '
                 'ON CREATE SET node2.name = line.y_name  '
-                'MERGE (node1)-[e: `{relation}` ]->(node2) '
+                'MERGE (node1)-[e:{relation}]->(node2) '
                 'ON CREATE SET e.layer1_att = line.layer1_att, e.layer2_att= line.layer2_att '
-            ).format(x_type=x_type,  y_type=y_type, relation=relation)
+            ).format(x_type=cypher_label(x_type), y_type=cypher_label(y_type),
+                     relation=cypher_rel_type(relation))
             tx.run(query, lines=lines)
 
         def delete_empty_edge(tx):
@@ -269,6 +302,7 @@ class Neo4jApp:
         if not self.session:
             self.create_session()
 
+        @unit_of_work(timeout=QUERY_TIMEOUT)
         def commit_diseases_query(tx):
             query = (
                 'MATCH (node:disease) '
@@ -277,6 +311,7 @@ class Neo4jApp:
             results = tx.run(query)
             return list([k[0] for k in results])
 
+        @unit_of_work(timeout=QUERY_TIMEOUT)
         def commit_treatable_diseases_query(tx):
             query = (
                 'MATCH (node:disease)-[e:rev_indication]->(:drug) '
@@ -296,6 +331,7 @@ class Neo4jApp:
 
     def query_predicted_drugs(self, disease_id, query_n):
 
+        @unit_of_work(timeout=QUERY_TIMEOUT)
         def commit_pred_drugs_query(tx, disease_id):
             # query = (
             #     'MATCH (:disease { id: $id })-[edge:Prediction]->(node:drug)'
@@ -305,12 +341,12 @@ class Neo4jApp:
                 'MATCH (node:disease { id: $id })'
                 'RETURN node.predictions'
             )
-            results = tx.run(query, id=disease_id)
+            record = tx.run(query, id=disease_id).single()
+            if record is None or record['node.predictions'] is None:
+                return None
+            return json.loads(record['node.predictions'])[:query_n]
 
-            predicted_drugs = json.loads(results.data()[0]['node.predictions'])[:query_n]
-
-            return predicted_drugs
-
+        @unit_of_work(timeout=QUERY_TIMEOUT)
         def commit_known_drug_query(tx, disease_id):
             query = (
                 'MATCH (:disease { id: $id })-[e:rev_indication]->(node:drug) '
@@ -323,6 +359,8 @@ class Neo4jApp:
 
         predicted_drugs = self.session.execute_read(
             commit_pred_drugs_query, disease_id)
+        if predicted_drugs is None:
+            return None
 
         known_drugs = self.session.execute_read(
             commit_known_drug_query, disease_id)
@@ -392,36 +430,28 @@ class Neo4jApp:
         return children[0]
 
     @staticmethod
+    @unit_of_work(timeout=QUERY_TIMEOUT)
     def commit_batch_attention_query(tx, node_type, root_nodes, k1, k2, rel1, rel2):
-
+        # Labels and relationship types are allowlisted and quoted; everything
+        # else (node IDs, limits) is a query parameter.
         query = (
-            'UNWIND $nodes as root_node ',
-            'MATCH  (node: {node_type} {{ id: root_node.id }})<-[rel: {rel1}]-(neighbor) '.format(
-                node_type=node_type, rel1=rel1),
-            # 'WHERE NOT (node)-[:Prediction]-(neighbor) '
+            'UNWIND $nodes AS root_node '
+            'MATCH (node:{label} {{ id: root_node.id }})<-[rel:{rel1}]-(neighbor) '
             'WITH node, neighbor, rel '
-            'ORDER BY (rel.layer1_att + rel.layer2_att + coalesce(rel.case_att, 0) ) DESC '
-            'WITH node, ',
-            'collect([ neighbor, rel])[0..{k1}] AS neighbors_and_rels '.format(
-                k1=k1) if k1 else 'collect([ neighbor, rel]) AS neighbors_and_rels ',
+            'ORDER BY (rel.layer1_att + rel.layer2_att + coalesce(rel.case_att, 0)) DESC '
+            'WITH node, collect([neighbor, rel])[0..$k1] AS neighbors_and_rels '
             'UNWIND neighbors_and_rels AS neighbor_and_rel '
-            'WITH node, '
-            'neighbor_and_rel[0] AS neighbor, '
-            'neighbor_and_rel[1] AS rel '
-            'MATCH(neighbor)<-[rel2: {rel2}]-(neighbor2) '.format(rel2=rel2),
-            # 'WHERE NOT (neighbor)-[:Prediction]-(neighbor2) '
+            'WITH node, neighbor_and_rel[0] AS neighbor, neighbor_and_rel[1] AS rel '
+            'MATCH (neighbor)<-[rel2:{rel2}]-(neighbor2) '
             'WITH node, neighbor, rel, neighbor2, rel2 '
-            'ORDER BY (rel2.layer1_att + coalesce(rel2.case_att, 0) ) DESC '
-            'WITH node, neighbor, rel, ',
-            'collect([neighbor2, rel2])[0..{k2}] AS neighbors_and_rels2 '.format(
-                k2=k2) if k2 else 'collect([neighbor2, rel2]) AS neighbors_and_rels2 ',
+            'ORDER BY (rel2.layer1_att + coalesce(rel2.case_att, 0)) DESC '
+            'WITH node, neighbor, rel, collect([neighbor2, rel2])[0..$k2] AS neighbors_and_rels2 '
             'UNWIND neighbors_and_rels2 AS neighbor_and_rel2 '
-            'RETURN node, neighbor, rel, neighbor_and_rel2[0] AS neighbor2, neighbor_and_rel2[1] AS rel2 '
-        )
+            'RETURN node, neighbor, rel, neighbor_and_rel2[0] AS neighbor2, neighbor_and_rel2[1] AS rel2'
+        ).format(label=cypher_label(node_type), rel1=cypher_rel_type(rel1),
+                 rel2=cypher_rel_type(rel2))
 
-        query = ' '.join(query)
-
-        results = tx.run(query, nodes=root_nodes)
+        results = tx.run(query, nodes=root_nodes, k1=int(k1), k2=int(k2))
         results = [
             [
                 {'node': record['node'], 'rel': 'none'},  # root node
@@ -431,17 +461,17 @@ class Neo4jApp:
             for record in results
         ]
         return results
-    
+
     @staticmethod
+    @unit_of_work(timeout=QUERY_TIMEOUT)
     def commit_edge_type_query(tx, node_type, node_id):
         query = (
-            'MATCH (node: {node_type} {{ id: "{node_id}" }})<-[e1]-()<-[e2]-() '.format(node_type=node_type, node_id=node_id),
+            'MATCH (node:{label} {{ id: $node_id }})<-[e1]-()<-[e2]-() '
             'RETURN DISTINCT type(e1) AS EdgeType1, type(e2) AS EdgeType2'
-        )
-        query = ' '.join(query)
-        results = tx.run(query)
+        ).format(label=cypher_label(node_type))
+        results = tx.run(query, node_id=node_id)
 
-        return [[record['EdgeType1'],  record['EdgeType2']] for record in results]
+        return [[record['EdgeType1'], record['EdgeType2']] for record in results]
 
     def query_attention(self, node_id, node_type):
         if not self.session:
@@ -454,6 +484,11 @@ class Neo4jApp:
         
         for edge_type in edge_types:
             rel1, rel2 = edge_type
+            if rel1 not in REL_TYPES or rel2 not in REL_TYPES:
+                # Never put an unknown type into a query; log it so a new
+                # edge type in the data shows up instead of failing silently.
+                logger.warning('skipping relationship types not in the allowlist')
+                continue
 
             res = self.session.execute_read(
                 Neo4jApp.commit_batch_attention_query, node_type, [{'id': node_id}], Neo4jApp.k1, Neo4jApp.k2, rel1, rel2)
@@ -573,83 +608,6 @@ class Neo4jApp:
     @staticmethod
     def get_node_labels(node):
         return list(node.labels)
-
-    def query_metapath_summary(self, top_n):
-
-        if not self.session:
-            self.create_session()
-
-        assert self.current_disease is not None, 'should assign a disease id first'
-
-        if not self.drugs:
-            self.query_predicted_drugs(self.current_disease, top_n)
-
-        drug_paths = self.session.execute_read(
-            Neo4jApp.commit_batch_attention_query, 'drug', self.drugs)
-        disease_paths = self.session.execute_read(
-            Neo4jApp.commit_batch_attention_query,
-            'disease',
-            [{'id': self.current_disease}]
-        )
-
-        metapaths = []
-        existing_paths = []
-        metapath_keys = {}
-
-        for disease_path in disease_paths:
-
-            for drug_path in drug_paths:
-                current_drug = drug_path[0]['node']['id']
-                drug_idx = [drug['id']
-                            for drug in self.drugs].index(current_drug)
-
-                for idx_a, item_a in enumerate(disease_path):
-                    for idx_b, item_b in enumerate(drug_path):
-                        node_a = item_a['node']
-                        node_b = item_b['node']
-                        type_a = Neo4jApp.get_node_labels(node_a)[0]
-                        type_b = Neo4jApp.get_node_labels(node_b)[0]
-                        if type_a == type_b and node_a['id'] == node_b['id']:
-                            # find a path, update metapath
-                            items = disease_path[:idx_a+1] + \
-                                drug_path[:idx_b][::-1]
-                            node_ids = [item['node']['id']
-                                        for item in items]
-
-                            # if duplicated items in path, ignore
-                            if len(node_ids) > len(set(node_ids)):
-                                continue
-                            path = '-'.join(node_ids)
-
-                            metapath = list(
-                                map(lambda item: Neo4jApp.get_node_labels(item['node'])[0], items))
-                            metapath_key = '-'.join(metapath)
-
-                            if path in existing_paths:
-                                continue
-                            else:
-                                existing_paths.append(path)
-
-                                if metapath_key in metapath_keys:
-                                    metapaths[metapath_keys[metapath_key]
-                                              ]['count'][drug_idx] += 1
-                                    metapaths[metapath_keys[metapath_key]
-                                              ]['sum'] += 1
-                                else:
-                                    metapath_keys[metapath_key] = len(
-                                        metapaths)
-                                    count = [0 for i in self.drugs]
-                                    count[drug_idx] += 1
-                                    metapaths.append(
-                                        {
-                                            'nodeTypes': metapath,
-                                            'count': count,
-                                            'sum': 1
-                                        }
-                                    )
-
-        metapaths.sort(key=lambda x: x['sum'], reverse=True)
-        return metapaths
 
 # %%
 
