@@ -19,8 +19,10 @@ keepalive = 5
 max_requests = 1000
 max_requests_jitter = 100
 
-# Heartbeat files go to /tmp, the only writable path (read-only root filesystem).
-worker_tmp_dir = '/tmp'
+# Worker heartbeat files go to /dev/shm, a tmpfs that is world-writable
+# (sticky) even with a read-only root filesystem. Not /tmp: on Fargate the
+# /tmp volume is root-owned, so the app user (uid 10001) can't write there.
+worker_tmp_dir = '/dev/shm'
 
 # No control socket: nothing uses it, and it would need a writable path.
 control_socket_disable = True
