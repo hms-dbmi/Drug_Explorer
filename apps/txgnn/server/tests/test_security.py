@@ -134,6 +134,37 @@ def test_allowlists_hold_the_known_types():
     assert {'indication', 'rev_indication', 'disease_phenotype_negative'} <= database.REL_TYPES
 
 
+# Every relationship type and label in the production dump (Neo4j 5.26),
+# from CALL db.relationshipTypes() and CALL db.labels().
+PRODUCTION_REL_TYPES = {
+    'anatomy_anatomy', 'anatomy_protein_present', 'bioprocess_bioprocess',
+    'bioprocess_protein', 'cellcomp_cellcomp', 'cellcomp_protein',
+    'disease_phenotype_positive', 'disease_protein', 'drug_effect',
+    'drug_protein', 'exposure_bioprocess', 'exposure_cellcomp',
+    'exposure_disease', 'exposure_exposure', 'exposure_molfunc',
+    'exposure_protein', 'indication', 'molfunc_molfunc', 'molfunc_protein',
+    'pathway_pathway', 'pathway_protein', 'phenotype_phenotype',
+    'phenotype_protein', 'protein_protein', 'rev_anatomy_protein_present',
+    'rev_bioprocess_protein', 'rev_cellcomp_protein',
+    'rev_disease_phenotype_positive', 'rev_disease_protein',
+    'rev_drug_effect', 'rev_drug_protein', 'rev_exposure_bioprocess',
+    'rev_exposure_cellcomp', 'rev_exposure_disease', 'rev_exposure_molfunc',
+    'rev_exposure_protein', 'rev_indication', 'rev_molfunc_protein',
+    'rev_pathway_protein', 'rev_phenotype_protein',
+}
+PRODUCTION_LABELS = {
+    'anatomy', 'biological_process', 'cellular_component', 'disease', 'drug',
+    'effect/phenotype', 'exposure', 'gene/protein', 'molecular_function',
+    'pathway',
+}
+
+
+def test_allowlists_cover_the_production_graph():
+    assert len(PRODUCTION_REL_TYPES) == 40
+    assert PRODUCTION_REL_TYPES <= database.REL_TYPES
+    assert PRODUCTION_LABELS == database.NODE_LABELS
+
+
 def test_unknown_disease_is_404(client, recorder):
     r = client.get('/api/drug_predictions', query_string={'disease_id': '999999.0'})
     assert r.status_code == 404 and r.get_json() == {'error': 'unknown disease'}

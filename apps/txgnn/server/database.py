@@ -22,11 +22,15 @@ with open(os.path.join(_DATA, 'node_types.json')) as _f:
     NODE_LABELS = frozenset(json.load(_f))
 with open(os.path.join(_DATA, 'edge_types.json')) as _f:
     _EDGE_TYPES = set(json.load(_f))
+# Relationship types in the production graph that edge_types.json lists under
+# other names (drug_targets, side_effect, disease_phenotype): the graph keeps
+# the PrimeKG relation names. Checked against CALL db.relationshipTypes() on
+# the production dump.
+_GRAPH_ONLY_TYPES = {'drug_protein', 'drug_effect', 'disease_phenotype_positive'}
 # Relationship types the offline loader deletes (see Neo4jApp.not_cool_rel).
 _LOADER_ONLY_TYPES = {'disease_phenotype_negative'}
-REL_TYPES = frozenset(
-    _EDGE_TYPES | _LOADER_ONLY_TYPES
-    | {'rev_' + t for t in _EDGE_TYPES | _LOADER_ONLY_TYPES})
+_BASE_TYPES = _EDGE_TYPES | _GRAPH_ONLY_TYPES | _LOADER_ONLY_TYPES
+REL_TYPES = frozenset(_BASE_TYPES | {'rev_' + t for t in _BASE_TYPES})
 
 # Upper bound for one read transaction, in seconds (Neo4j stops the query).
 QUERY_TIMEOUT = float(os.environ.get('NEO4J_QUERY_TIMEOUT', '20'))
