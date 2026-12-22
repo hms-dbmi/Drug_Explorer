@@ -66,6 +66,18 @@ Resources:
         - Key: ManagedBy
           Value: cloudformation
 
+  # SPF for txgnn.org, copied from Namecheap; always created (not part of the
+  # cutover). Route 53 needs the TXT value in double quotes.
+  ApexSpf:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref DomainName
+      Type: TXT
+      TTL: "300"
+      ResourceRecords:
+        - '"v=spf1 include:spf.efwd.registrar-servers.com ~all"'
+
   # --- Cutover records (only with EnableSiteRecords=true) -----------------------
   ApexA:
     Type: AWS::Route53::RecordSet
