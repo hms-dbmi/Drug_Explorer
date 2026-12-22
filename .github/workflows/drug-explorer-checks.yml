@@ -1,18 +1,24 @@
-# Offline checks for the static Drug Explorer and its CloudFormation template.
-# No AWS credentials, secrets or OIDC; nothing here deploys or calls AWS.
-# browser_check.py is not run: it needs a deployed site.
+# Offline checks for the static Drug Explorer and its CloudFormation template,
+# and for the TxGNN server and templates. No AWS credentials, secrets or OIDC;
+# nothing here deploys or calls AWS. browser_check.py is not run: it needs a
+# deployed site. The TxGNN tests use a fake Neo4j session, so no database.
+# The "checks" job name is a required status check; don't rename it.
 name: Drug Explorer checks
 
 on:
   pull_request:
     paths:
       - "apps/drug-explorer/**"
+      - "apps/txgnn/**"
       - "infra/**"
+      - "infra/txgnn-*.yaml"
       - ".github/workflows/drug-explorer-checks.yml"
   push:
     paths:
       - "apps/drug-explorer/**"
+      - "apps/txgnn/**"
       - "infra/**"
+      - "infra/txgnn-*.yaml"
       - ".github/workflows/drug-explorer-checks.yml"
 
 permissions:
@@ -52,3 +58,34 @@ jobs:
 
       - name: cfn-lint the rendered template
         run: cfn-lint infra/build/drug-explorer-static.rendered.yaml
+
+  txgnn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      # Hashed lock first; pytest separately (a hashed install refuses unhashed pins).
+      - name: Install the TxGNN server and pytest
+        working-directory: apps/txgnn/server
+        run: |
+          python3 -m pip install --disable-pip-version-check --require-hashes -r requirements.lock
+          python3 -m pip install --disable-pip-version-check -r tests/requirements.txt
+
+      - name: Run the TxGNN tests
+        working-directory: apps/txgnn/server
+        run: python3 -m pytest -q tests
+
+      - name: Install cfn-lint
+        run: python3 -m pip install --disable-pip-version-check "cfn-lint==1.62.0"
+
+      - name: cfn-lint the TxGNN templates
+        run: cfn-lint infra/txgnn-*.yaml
