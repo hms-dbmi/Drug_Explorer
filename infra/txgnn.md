@@ -9,10 +9,12 @@ deployed by hand; nothing in this repo calls AWS for them.
 | `txgnn-data` | `txgnn-data.yaml` | Private, versioned bucket for the Neo4j dump (retained) |
 | `txgnn-network` | `txgnn-network.yaml` | VPC over two AZs: 2 public subnets (load balancer), 2 private subnets (Neo4j, service), one NAT gateway, S3 gateway endpoint, flow logs to an existing bucket |
 | `txgnn-neo4j` | `txgnn-neo4j.yaml` | Neo4j 5.26 Community on one EC2 instance from the golden AL2023 AMI, its password secret, security groups (Neo4j and the service's), private DNS name `neo4j.txgnn.internal` |
+| `txgnn-service` | `txgnn-service.yaml` | ECR repository, ECS Fargate service (ARM64) in the private subnets behind an internet-facing ALB with HTTPS, optional txgnn.org certificate, CloudWatch logs |
 
-Order: `txgnn-data` (then upload the dump), `txgnn-network`, `txgnn-neo4j`.
-`txgnn-neo4j` imports the other two stacks' exports by stack name
-(`NetworkStackName`, `DataStackName`).
+Order: `txgnn-data` (then upload the dump), `txgnn-network`, `txgnn-neo4j`,
+`txgnn-service`. `txgnn-neo4j` imports the other two stacks' exports by stack
+name (`NetworkStackName`, `DataStackName`); `txgnn-service` takes the other
+stacks' outputs as parameters (see "Service" below).
 
 ## Parameters
 
@@ -30,6 +32,12 @@ the templates or this file.
 | `GoldenAmiNamePattern` | AMI lookup only | Name filter for the golden AL2023 AMI (wildcards allowed) |
 | `GoldenAmiKmsKeyArn` | txgnn-neo4j | Key that encrypts the golden AMI's snapshots |
 | `LaunchRoleName` | txgnn-neo4j | Optional role that gets the golden-AMI KMS policy attached; empty to attach it yourself |
+| `VpcId`, `PublicSubnetIds`, `PrivateSubnetIds` | txgnn-service | txgnn-network outputs (`deploy_service` below reads them from the stack) |
+| `ServiceSecurityGroupId`, `Neo4jHostName`, `Neo4jPasswordSecretArn` | txgnn-service | txgnn-neo4j outputs (read from the stack the same way) |
+| `HostedZoneId` | txgnn-service | txgnn-dns output; only with `EnableDomainCertificate=true` |
+| `ImageUri` | txgnn-service | `<repository URI>@sha256:<digest>`; empty until the first image is pushed |
+| `EnableDomainCertificate` | txgnn-service | `false` until txgnn.org is delegated to the txgnn-dns zone |
+| `DesiredCount` | txgnn-service | Number of tasks; 1 |
 
 ## Deploying
 
@@ -184,3 +192,126 @@ Launching from it needs permission on both sides:
   `secretsmanager:GetSecretValue` on the one secret, and
   `AmazonSSMManagedInstanceCore`.
 
+## Service (txgnn-service.yaml)
+
+A standard ECS Fargate service behind an Application Load Balancer. 
+
+- **Image**: ECR repository `txgnn-server` (scan on push, immutable tags,
+  KMS-encrypted with the AWS-managed key, keeps the last 10 images; retained
+  if the stack is deleted). The image must be built for ARM64.
+- **Task**: Fargate ARM64, 0.5 vCPU, 1 GB, desired count 1. Port 8000.
+  `NEO4J_URI=neo4j://<Neo4jHostName>:7687`, `NEO4J_USER=neo4j`;
+  `NEO4J_PASSWORD` comes from the Neo4j secret through the task definition's
+  `secrets` (the secret is a plain string, so the whole value). Read-only root
+  filesystem, writable `/tmp` on Fargate task storage, the image's non-root
+  user, all Linux capabilities dropped, not privileged. Container health check
+  on `/healthz`; logs to `/ecs/txgnn-server` (90 days).
+- **Roles**: the execution role can pull only from this repository, read only
+  the Neo4j secret, and write only to `txgnn/*` streams in this log group. Two
+  wildcards are unavoidable: `ecr:GetAuthorizationToken` has no resource-level
+  permissions (`*`), and log stream names end in the task ID. The task role
+  has no permissions.
+- **Load balancer**: internet-facing in the public subnets; 443 and 80 from
+  anywhere, 80 only redirects to HTTPS; HTTPS policy
+  `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09` (TLS 1.2 and 1.3). Targets in the
+  private subnets accept 8000 only from the load balancer's security group (a
+  rule this stack adds to the service security group from `txgnn-neo4j`).
+  Health check on `/healthz`.
+- **Staged creation**: the HTTPS listener and the ECS service are created
+  only with `EnableDomainCertificate=true` (the service also needs
+  `ImageUri`). Until then the load balancer only redirects HTTP to an HTTPS
+  listener that doesn't exist yet: an ALB's AWS DNS name can't get an ACM
+  certificate, so there is no HTTPS before the txgnn.org certificate.
+
+### Deploying the service
+
+```bash
+P=infra/txgnn.params.json
+param() { jq -er --arg k "$1" '.[$k]' "$P"; }
+out() { aws cloudformation describe-stacks --region us-east-2 --stack-name "$1" \
+  --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
+TAGS="project=txgnn_migration environment=production ManagedBy=cloudformation"
+
+deploy_service() {   # extra Key=Value overrides as arguments
+  aws cloudformation deploy --region us-east-2 --stack-name txgnn-service \
+    --template-file infra/txgnn-service.yaml --capabilities CAPABILITY_IAM \
+    --no-execute-changeset --tags $TAGS \
+    --parameter-overrides \
+      VpcId="$(out txgnn-network VpcId)" \
+      PublicSubnetIds="$(out txgnn-network PublicSubnetAId),$(out txgnn-network PublicSubnetBId)" \
+      PrivateSubnetIds="$(out txgnn-network PrivateSubnetAId),$(out txgnn-network PrivateSubnetBId)" \
+      ServiceSecurityGroupId="$(out txgnn-neo4j ServiceSecurityGroupId)" \
+      Neo4jHostName="$(out txgnn-neo4j Neo4jUri | sed -E 's#^neo4j://##; s#:7687$##')" \
+      Neo4jPasswordSecretArn="$(out txgnn-neo4j Neo4jPasswordSecretArn)" \
+      "$@"
+}
+```
+
+Review and execute each change set it creates.
+
+1. **Repository and load balancer** (no image, no certificate yet):
+   `deploy_service`. This creates the repository, load balancer (HTTP
+   redirect only), cluster, roles and log group, but no service.
+2. **Image**: build for ARM64 and push it, then deploy with its digest:
+
+   ```bash
+   REPO=$(out txgnn-service RepositoryUri); TAG=$(git rev-parse --short HEAD)
+   aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin "${REPO%%/*}"
+   docker buildx build --platform linux/arm64 -t "$REPO:$TAG" --push apps/txgnn/server
+   DIGEST=$(aws ecr describe-images --region us-east-2 --repository-name txgnn-server \
+     --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text)
+   IMAGE_URI="$REPO@$DIGEST"
+   ```
+
+   The service waits for the certificate (step 3).
+3. **txgnn.org certificate and service**: once the registrar's nameservers
+   point at the `txgnn-dns` zone (its `NameServers` output), deploy with the
+   certificate and the image:
+
+   ```bash
+   deploy_service ImageUri="$IMAGE_URI" EnableDomainCertificate=true \
+     HostedZoneId="$(out txgnn-dns HostedZoneId)"
+   ALB=$(out txgnn-service LoadBalancerDnsName)
+   ```
+
+   CloudFormation waits until ACM has validated the certificate through that
+   zone, then creates the HTTPS listener and the service. Before adding any
+   DNS records for the site, test with the real certificate by pinning the
+   name to the load balancer (see "Testing the service").
+4. **Go live**: add alias A records for `txgnn.org` and `www.txgnn.org` in the
+   `txgnn-dns` zone pointing at the load balancer (`LoadBalancerDnsName`,
+   `LoadBalancerHostedZoneId`). These templates don't create them, so
+   cut-over stays a separate, reviewable step.
+5. **New versions**: push a new image and deploy with the new `ImageUri`. The
+   deployment circuit breaker rolls back a version whose tasks don't become
+   healthy.
+
+### Testing the service
+
+Before go-live (step 3), pin txgnn.org to the load balancer so the real
+certificate is checked without any DNS records:
+`BASE=https://txgnn.org` and
+`CURL="curl --resolve txgnn.org:443:$(dig +short "$ALB" | head -1)"`.
+After go-live, use plain `curl`.
+
+```bash
+$CURL -fsS "$BASE/healthz"                                    # {"status":"ok"}
+$CURL -fsS -o /dev/null -w '%{http_code}\n' "$BASE/"          # 200, front end
+$CURL -fsS "$BASE/api/diseases" | head -c 200; echo           # data from Neo4j
+$CURL -s -o /dev/null -w '%{http_code}\n' "$BASE/api/drug_predictions?disease_id=x%27%20OR%201=1"   # 400
+$CURL -sI "$BASE/" | grep -iE 'content-security-policy|x-content-type-options|x-frame-options'
+curl -sI "http://$ALB/healthz" | grep -iE '^(HTTP|location)'  # 301 to https
+openssl s_client -connect "$ALB:443" -servername txgnn.org -tls1_1 </dev/null 2>&1 | grep -q 'handshake failure\|no protocols' && echo "TLS 1.1 refused"
+```
+
+And in AWS:
+
+- `aws elbv2 describe-target-health --target-group-arn <target group>`:
+  one healthy target.
+- `aws ecs describe-services --cluster txgnn --services txgnn-server`: a
+  steady state, no failed deployments.
+- `aws ecs describe-task-definition --task-definition txgnn-server`:
+  `readonlyRootFilesystem: true`, `NEO4J_PASSWORD` only under `secrets`
+  (`valueFrom` is the secret's ARN), no `environment` entry for it.
+- Log group `/ecs/txgnn-server`: gunicorn start-up lines, requests, no
+  password or credential URI.
