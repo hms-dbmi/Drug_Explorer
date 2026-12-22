@@ -1,4 +1,10 @@
 {
   "DomainName": "<TXGNN_DOMAIN_NAME>",
-  "BucketName": "<TXGNN_DUMP_BUCKET_NAME>"
+  "BucketName": "<TXGNN_DUMP_BUCKET_NAME>",
+  "FlowLogBucketArn": "<FLOW_LOG_BUCKET_ARN>",
+  "DumpObjectKey": "<NEO4J_DUMP_OBJECT_KEY>",
+  "GoldenAmiOwnerAccountId": "<SECURITY_ACCOUNT_ID>",
+  "GoldenAmiNamePattern": "<GOLDEN_AL2023_AMI_NAME_PATTERN>",
+  "GoldenAmiKmsKeyArn": "<GOLDEN_AMI_KMS_KEY_ARN ",
+  "LaunchRoleName": "<LAUNCH_ROLE_NAME_OR_EMPTY>"
 }
