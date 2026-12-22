@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  TxGNN: public Route 53 hosted zone for the TxGNN domain (txgnn.org).
+  Retained if the stack is deleted or the zone is replaced. Creating the zone
+  changes nothing live until the registrar's nameservers point at it.
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: Domain for the public hosted zone (txgnn.org).
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    ConstraintDescription: a lower-case fully qualified domain name, without a trailing dot
+
+Resources:
+  HostedZone:
+    Type: AWS::Route53::HostedZone
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Ref DomainName
+      HostedZoneConfig:
+        Comment: TxGNN public zone, managed by CloudFormation
+      HostedZoneTags:
+        - Key: project
+          Value: txgnn_migration
+        - Key: environment
+          Value: production
+        - Key: ManagedBy
+          Value: cloudformation
+
+Outputs:
+  HostedZoneId:
+    Description: ID of the public hosted zone
+    Value: !Ref HostedZone
+    Export:
+      Name: !Sub "${AWS::StackName}-HostedZoneId"
+  NameServers:
+    Description: The zone's four nameservers, comma-separated; set these at the domain registrar
+    Value: !Join [",", !GetAtt HostedZone.NameServers]
