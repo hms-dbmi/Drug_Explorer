@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy and test the Drug Explorer static site. Production deploys normally run
 # from GitHub Actions (.github/workflows/drug-explorer-deploy.yml); running this
-# by hand is the fallback. See infra/README.md.
+# by hand is the fallback. See infra/drug-explorer.md.
 #
 #   infra/deploy.sh check              local tests, render template, cfn-lint (no AWS)
 #   infra/deploy.sh changeset          checks, then a change set for HEAD; prints its summary
@@ -155,7 +155,7 @@ cmd_validation_record() {
   local rec
   rec=$(validation_record)
   if [ -n "$rec" ]; then
-    echo "ACM validation record (add to the parent zone; see infra/README.md):"
+    echo "ACM validation record (add to the parent zone; see infra/drug-explorer.md):"
     echo "$rec"
   else
     echo "No validation record yet (stack not started, or ACM has not issued the record)."

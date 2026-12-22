@@ -7,7 +7,7 @@ Description: >-
 # The CloudFront Function code is not in this file. infra/render.py inserts
 # apps/drug-explorer/rewrite.js in place of __REWRITE_JS__ and writes
 # infra/build/drug-explorer-static.rendered.yaml, which is what gets deployed.
-# See infra/README.md.
+# See infra/drug-explorer.md.
 
 Parameters:
   DomainName:
@@ -205,7 +205,7 @@ Resources:
           CachedMethods: [GET, HEAD]
           CachePolicyId: !Ref CachePolicy
           # Managed-SimpleCORS: adds Access-Control-Allow-Origin: *, as the old
-          # Flask app sent. No preflight support; see infra/README.md.
+          # Flask app sent. No preflight support; see infra/drug-explorer.md.
           ResponseHeadersPolicyId: 60669652-455b-4ae9-85a4-c4c02393f86c
           Compress: true
           FunctionAssociations:

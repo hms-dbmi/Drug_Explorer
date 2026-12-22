@@ -1,7 +1,7 @@
 # Production deploy of the static Drug Explorer (infra/deploy.sh) after a push
 # to master. The job runs in the "production" environment: it waits for a
 # required reviewer, and only that environment can assume the AWS deploy role
-# (infra/github-oidc.yaml). See infra/README.md.
+# (infra/github-oidc.yaml). See infra/drug-explorer.md.
 name: Drug Explorer deploy
 
 on:
