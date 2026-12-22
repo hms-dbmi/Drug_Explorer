@@ -5,7 +5,7 @@ deployed by hand; nothing in this repo calls AWS for them.
 
 | Stack | Template | What it creates |
 |---|---|---|
-| `txgnn-dns` | `txgnn-dns.yaml` | Public hosted zone for txgnn.org (retained) |
+| `txgnn-dns` | `txgnn-dns.yaml` | Public hosted zone for txgnn.org (retained); the cutover alias records, off by default |
 | `txgnn-data` | `txgnn-data.yaml` | Private, versioned bucket for the Neo4j dump (retained) |
 | `txgnn-network` | `txgnn-network.yaml` | VPC over two AZs: 2 public subnets (load balancer), 2 private subnets (Neo4j, service), one NAT gateway, S3 gateway endpoint, flow logs to an existing bucket |
 | `txgnn-neo4j` | `txgnn-neo4j.yaml` | Neo4j 5.26 Community on one EC2 instance from the golden AL2023 AMI, its password secret, security groups (Neo4j and the service's), private DNS name `neo4j.txgnn.internal` |
@@ -25,6 +25,8 @@ the templates or this file.
 | Key | Used by | Notes |
 |---|---|---|
 | `DomainName` | txgnn-dns | `txgnn.org` |
+| `EnableSiteRecords` | txgnn-dns | `false` until cutover (step 4 of "Deploying the service") |
+| `LoadBalancerDnsName`, `LoadBalancerHostedZoneId` | txgnn-dns | txgnn-service outputs, read from the stack at cutover; empty before |
 | `BucketName` | txgnn-data | Dump bucket name |
 | `FlowLogBucketArn` | txgnn-network | Existing log bucket (ARN, no prefix); see below |
 | `DumpObjectKey` | txgnn-neo4j | Key of the dump in the dump bucket, ending in `.dump` |
@@ -278,10 +280,32 @@ Review and execute each change set it creates.
    zone, then creates the HTTPS listener and the service. Before adding any
    DNS records for the site, test with the real certificate by pinning the
    name to the load balancer (see "Testing the service").
-4. **Go live**: add alias A records for `txgnn.org` and `www.txgnn.org` in the
-   `txgnn-dns` zone pointing at the load balancer (`LoadBalancerDnsName`,
-   `LoadBalancerHostedZoneId`). These templates don't create them, so
-   cut-over stays a separate, reviewable step.
+4. **Go live (cutover)**: after the tests below pass, turn on the alias A and
+   AAAA records for `txgnn.org` and `www.txgnn.org` in the `txgnn-dns` stack,
+   with the load balancer's name and canonical hosted zone ID taken from the
+   `txgnn-service` outputs:
+
+   ```bash
+   aws cloudformation deploy --region us-east-2 --stack-name txgnn-dns \
+     --template-file infra/txgnn-dns.yaml --no-execute-changeset --tags $TAGS \
+     --parameter-overrides DomainName="$(param DomainName)" EnableSiteRecords=true \
+       LoadBalancerDnsName="$(out txgnn-service LoadBalancerDnsName)" \
+       LoadBalancerHostedZoneId="$(out txgnn-service LoadBalancerHostedZoneId)"
+   ```
+
+   The change set must show exactly four additions (`ApexA`, `ApexAAAA`,
+   `WwwA`, `WwwAAAA`) and nothing else; execute it. Then test with plain
+   `curl` (no `--resolve`).
+
+   **Rollback**: deploy the same command with `EnableSiteRecords=false`. The
+   change set removes the four records and nothing else (the zone is kept).
+   Resolvers may keep the old answers for up to the records' TTL (60 seconds
+   for load balancer aliases).
+
+   Until cutover, `txgnn-dns` stays at `EnableSiteRecords=false`; deploying
+   this template with that value (and both load balancer parameters empty,
+   `LoadBalancerDnsName= LoadBalancerHostedZoneId=`) creates no records, so
+   its change set has no resource changes.
 5. **New versions**: push a new image and deploy with the new `ImageUri`. The
    deployment circuit breaker rolls back a version whose tasks don't become
    healthy.
