@@ -26,7 +26,7 @@ the templates or this file.
 |---|---|---|
 | `DomainName` | txgnn-dns | `txgnn.org` |
 | `EnableSiteRecords` | txgnn-dns | `false` until cutover (step 4 of "Deploying the service") |
-| `LoadBalancerDnsName`, `LoadBalancerHostedZoneId` | txgnn-dns | txgnn-service outputs, read from the stack at cutover; empty before |
+| `LoadBalancerDnsName`, `LoadBalancerHostedZoneId` | txgnn-dns | txgnn-service outputs, read from the stack at cutover; default empty |
 | `BucketName` | txgnn-data | Dump bucket name |
 | `FlowLogBucketArn` | txgnn-network | Existing log bucket (ARN, no prefix); see below |
 | `DumpObjectKey` | txgnn-neo4j | Key of the dump in the dump bucket, ending in `.dump` |
@@ -280,8 +280,8 @@ Review and execute each change set it creates.
    zone, then creates the HTTPS listener and the service. Before adding any
    DNS records for the site, test with the real certificate by pinning the
    name to the load balancer (see "Testing the service").
-4. **Go live (cutover)**: after the tests below pass, turn on the alias A and
-   AAAA records for `txgnn.org` and `www.txgnn.org` in the `txgnn-dns` stack,
+4. **Go live (cutover)**: after the tests below pass, turn on the alias A
+   records for `txgnn.org` and `www.txgnn.org` in the `txgnn-dns` stack,
    with the load balancer's name and canonical hosted zone ID taken from the
    `txgnn-service` outputs:
 
@@ -293,19 +293,18 @@ Review and execute each change set it creates.
        LoadBalancerHostedZoneId="$(out txgnn-service LoadBalancerHostedZoneId)"
    ```
 
-   The change set must show exactly four additions (`ApexA`, `ApexAAAA`,
-   `WwwA`, `WwwAAAA`) and nothing else; execute it. Then test with plain
-   `curl` (no `--resolve`).
+   The change set must show exactly two additions (`ApexA`, `WwwA`) and
+   nothing else; execute it. Then test with plain `curl` (no `--resolve`).
 
    **Rollback**: deploy the same command with `EnableSiteRecords=false`. The
-   change set removes the four records and nothing else (the zone is kept).
+   change set removes the two records and nothing else (the zone is kept).
    Resolvers may keep the old answers for up to the records' TTL (60 seconds
    for load balancer aliases).
 
-   Until cutover, `txgnn-dns` stays at `EnableSiteRecords=false`; deploying
-   this template with that value (and both load balancer parameters empty,
-   `LoadBalancerDnsName= LoadBalancerHostedZoneId=`) creates no records, so
-   its change set has no resource changes.
+   Until cutover, `txgnn-dns` stays at `EnableSiteRecords=false` (the
+   default; the load balancer parameters default to empty), which creates no
+   records, so deploying this template before cutover has no resource changes.
+   There are no AAAA records because the load balancer is IPv4-only.
 5. **New versions**: push a new image and deploy with the new `ImageUri`. The
    deployment circuit breaker rolls back a version whose tasks don't become
    healthy.

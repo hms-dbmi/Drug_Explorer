@@ -17,21 +17,23 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
     Description: >-
-      Create alias A and AAAA records for DomainName and www.DomainName that
-      point at the TxGNN load balancer (the cutover). false: no records.
+      Create alias A records for DomainName and www.DomainName that point at
+      the TxGNN load balancer (the cutover). false: no records.
   LoadBalancerDnsName:
     Type: String
+    Default: ""
     Description: >-
       txgnn-service output LoadBalancerDnsName. Required when EnableSiteRecords
-      is true; may be empty otherwise.
+      is true; empty otherwise.
     AllowedPattern: "^(([A-Za-z0-9-]+\\.)+elb\\.amazonaws\\.com)?$"
     ConstraintDescription: an Elastic Load Balancing DNS name, or empty
   LoadBalancerHostedZoneId:
     Type: String
+    Default: ""
     Description: >-
       txgnn-service output LoadBalancerHostedZoneId (the load balancer's
-      canonical hosted zone). Required when EnableSiteRecords is true; may be
-      empty otherwise.
+      canonical hosted zone). Required when EnableSiteRecords is true; empty
+      otherwise.
     AllowedPattern: "^(Z[A-Z0-9]{1,31})?$"
     ConstraintDescription: a Route 53 hosted zone ID, or empty
 
@@ -77,18 +79,6 @@ Resources:
         HostedZoneId: !Ref LoadBalancerHostedZoneId
         EvaluateTargetHealth: false
 
-  ApexAAAA:
-    Type: AWS::Route53::RecordSet
-    Condition: CreateSiteRecords
-    Properties:
-      HostedZoneId: !Ref HostedZone
-      Name: !Ref DomainName
-      Type: AAAA
-      AliasTarget:
-        DNSName: !Ref LoadBalancerDnsName
-        HostedZoneId: !Ref LoadBalancerHostedZoneId
-        EvaluateTargetHealth: false
-
   WwwA:
     Type: AWS::Route53::RecordSet
     Condition: CreateSiteRecords
@@ -96,18 +86,6 @@ Resources:
       HostedZoneId: !Ref HostedZone
       Name: !Sub "www.${DomainName}"
       Type: A
-      AliasTarget:
-        DNSName: !Ref LoadBalancerDnsName
-        HostedZoneId: !Ref LoadBalancerHostedZoneId
-        EvaluateTargetHealth: false
-
-  WwwAAAA:
-    Type: AWS::Route53::RecordSet
-    Condition: CreateSiteRecords
-    Properties:
-      HostedZoneId: !Ref HostedZone
-      Name: !Sub "www.${DomainName}"
-      Type: AAAA
       AliasTarget:
         DNSName: !Ref LoadBalancerDnsName
         HostedZoneId: !Ref LoadBalancerHostedZoneId
