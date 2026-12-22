@@ -5,7 +5,7 @@ deployed by hand; nothing in this repo calls AWS for them.
 
 | Stack | Template | What it creates |
 |---|---|---|
-| `txgnn-dns` | `txgnn-dns.yaml` | Public hosted zone for txgnn.org (retained); the cutover alias records, off by default |
+| `txgnn-dns` | `txgnn-dns.yaml` | Public hosted zone for txgnn.org (retained), its SPF TXT record (always), and the cutover alias records (off by default) |
 | `txgnn-data` | `txgnn-data.yaml` | Private, versioned bucket for the Neo4j dump (retained) |
 | `txgnn-network` | `txgnn-network.yaml` | VPC over two AZs: 2 public subnets (load balancer), 2 private subnets (Neo4j, service), one NAT gateway, S3 gateway endpoint, flow logs to an existing bucket |
 | `txgnn-neo4j` | `txgnn-neo4j.yaml` | Neo4j 5.26 Community on one EC2 instance from the golden AL2023 AMI, its password secret, security groups (Neo4j and the service's), private DNS name `neo4j.txgnn.internal` |
@@ -297,13 +297,18 @@ Review and execute each change set it creates.
    nothing else; execute it. Then test with plain `curl` (no `--resolve`).
 
    **Rollback**: deploy the same command with `EnableSiteRecords=false`. The
-   change set removes the two records and nothing else (the zone is kept).
+   change set removes the two records and nothing else (the zone and the SPF
+   TXT record are kept).
    Resolvers may keep the old answers for up to the records' TTL (60 seconds
    for load balancer aliases).
 
    Until cutover, `txgnn-dns` stays at `EnableSiteRecords=false` (the
-   default; the load balancer parameters default to empty), which creates no
-   records, so deploying this template before cutover has no resource changes.
+   default; the load balancer parameters default to empty). The SPF TXT
+   record for `txgnn.org` (`ApexSpf`, copied from Namecheap) doesn't depend on
+   that setting: the first deploy of this template adds it and nothing else,
+   and every later deploy keeps it, whether `EnableSiteRecords` is true or
+   false. It only takes effect once the registrar's nameservers point at the
+   zone.
    There are no AAAA records because the load balancer is IPv4-only.
 5. **New versions**: push a new image and deploy with the new `ImageUri`. The
    deployment circuit breaker rolls back a version whose tasks don't become
