@@ -1,345 +1,235 @@
 # TxGNN (us-east-2)
 
-The TxGNN stacks are separate from the Drug Explorer stack ([drug-explorer.md](drug-explorer.md)) and are
-deployed by hand; nothing in this repo calls AWS for them.
+TxGNN Explorer runs at https://txgnn.org: a Flask app (`apps/txgnn/server`)
+on ECS Fargate behind an Application Load Balancer, reading a Neo4j graph
+on one private EC2 instance. Everything is defined by the CloudFormation
+templates in this folder, and production changes only through them.
 
-| Stack | Template | What it creates |
+```
+internet ─▶ ALB (HTTPS, public subnets) ─▶ ECS Fargate task (private subnets) ─▶ Neo4j EC2 (private, Bolt 7687)
+                                                                                   ▲ loads the dump from S3 at launch
+```
+
+## What's deployed
+
+| Stack | Template | Holds | Deployed by |
+|---|---|---|---|
+| `txgnn-service` | `txgnn-service.yaml` | ECR repository `txgnn-server`, ECS cluster `txgnn` and service `txgnn-server` (ARM64, 0.5 vCPU, 1 GB, 1 task), the load balancer and its txgnn.org certificate, log group `/ecs/txgnn-server` (90 days) | Pipeline, automatically after a merge to `master` |
+| `txgnn-neo4j` | `txgnn-neo4j.yaml` | Neo4j 5.26 Community on one instance from the golden AL2023 AMI, its password secret, the Neo4j and service security groups, private DNS name `neo4j.txgnn.internal` | Pipeline, on manual trigger |
+| `txgnn-network` | `txgnn-network.yaml` | VPC over two AZs, public and private subnets, one NAT gateway, S3 endpoint, flow logs | Admin, by hand |
+| `txgnn-dns` | `txgnn-dns.yaml` | Public hosted zone for txgnn.org: `txgnn.org` and `www` alias records to the load balancer, SPF TXT record | Admin, by hand |
+| `txgnn-data` | `txgnn-data.yaml` | S3 bucket holding the Neo4j dump (retained if the stack is deleted) | Admin, by hand |
+| `txgnn-github-oidc` | `txgnn-github-oidc.yaml` | The pipeline's deploy role, one CloudFormation execution role per pipeline stack, the permissions boundary for TxGNN roles | Admin, by hand |
+
+All stacks are tagged `project=txgnn_migration environment=production
+ManagedBy=cloudformation`.
+
+## How a change reaches production
+
+The workflow [`.github/workflows/txgnn-deploy.yml`](../.github/workflows/txgnn-deploy.yml)
+has two jobs. Both run in the GitHub environment `txgnn-production`, so each
+run waits for a required reviewer's approval. One deploy runs at a time; a
+second one waits.
+
+| Job | Starts when | Does |
 |---|---|---|
-| `txgnn-dns` | `txgnn-dns.yaml` | Public hosted zone for txgnn.org (retained), its SPF TXT record (always), and the cutover alias records (off by default) |
-| `txgnn-data` | `txgnn-data.yaml` | Private, versioned bucket for the Neo4j dump (retained) |
-| `txgnn-network` | `txgnn-network.yaml` | VPC over two AZs: 2 public subnets (load balancer), 2 private subnets (Neo4j, service), one NAT gateway, S3 gateway endpoint, flow logs to an existing bucket |
-| `txgnn-neo4j` | `txgnn-neo4j.yaml` | Neo4j 5.26 Community on one EC2 instance from the golden AL2023 AMI, its password secret, security groups (Neo4j and the service's), private DNS name `neo4j.txgnn.internal` |
-| `txgnn-service` | `txgnn-service.yaml` | ECR repository, ECS Fargate service (ARM64) in the private subnets behind an internet-facing ALB with HTTPS, optional txgnn.org certificate, CloudWatch logs |
+| `deploy-service` | A merge to `master` changes `apps/txgnn/**` (except `.md` files) or `infra/txgnn-service.yaml`; or Run workflow with `target: service` | Runs the tests, builds the ARM64 image, pushes it to ECR tagged with the commit SHA, deploys it by digest, then checks target health, `/healthz` and `/api/diseases` |
+| `deploy-neo4j` | Only Run workflow with `target: neo4j` | Finds the newest golden AMI, deploys `txgnn-neo4j` with it, then checks that the site returns diseases and predictions |
 
-Order: `txgnn-data` (then upload the dump), `txgnn-network`, `txgnn-neo4j`,
-`txgnn-service`. `txgnn-neo4j` imports the other two stacks' exports by stack
-name (`NetworkStackName`, `DataStackName`); `txgnn-service` takes the other
-stacks' outputs as parameters (see "Service" below).
+**The change-set gate.** Every deploy creates a CloudFormation change set,
+writes it to the job summary, and checks it with
+[`txgnn_changeset.py`](txgnn_changeset.py) before executing:
 
-## Parameters
+| Job | Stops on |
+|---|---|
+| `deploy-service` | Any removed resource; replacing the load balancer, repository, cluster or ECS service |
+| `deploy-neo4j` | Any removed resource; replacing the secret, the security groups or their rules, the private zone or the Neo4j DNS record (replacing the instance is expected) |
 
-Deploy-time values live in `infra/txgnn.params.json` (gitignored), copied from
-`txgnn.params.example.json`. Account IDs and ARNs only ever go there, never in
-the templates or this file.
+A stopped change set isn't executed. If the change is intended, an admin
+deploys it by hand (see "Manual fallback").
 
-| Key | Used by | Notes |
-|---|---|---|
-| `DomainName` | txgnn-dns | `txgnn.org` |
-| `EnableSiteRecords` | txgnn-dns | `false` until cutover (step 4 of "Deploying the service") |
-| `LoadBalancerDnsName`, `LoadBalancerHostedZoneId` | txgnn-dns | txgnn-service outputs, read from the stack at cutover; default empty |
-| `BucketName` | txgnn-data | Dump bucket name |
-| `FlowLogBucketArn` | txgnn-network | Existing log bucket (ARN, no prefix); see below |
-| `DumpObjectKey` | txgnn-neo4j | Key of the dump in the dump bucket, ending in `.dump` |
-| `GoldenAmiOwnerAccountId` | AMI lookup only | The security account that owns the golden AMI |
-| `GoldenAmiNamePattern` | AMI lookup only | Name filter for the golden AL2023 AMI (wildcards allowed) |
-| `GoldenAmiKmsKeyArn` | txgnn-neo4j | Key that encrypts the golden AMI's snapshots |
-| `LaunchRoleName` | txgnn-neo4j | Optional role that gets the golden-AMI KMS policy attached; empty to attach it yourself |
-| `VpcId`, `PublicSubnetIds`, `PrivateSubnetIds` | txgnn-service | txgnn-network outputs (`deploy_service` below reads them from the stack) |
-| `ServiceSecurityGroupId`, `Neo4jHostName`, `Neo4jPasswordSecretArn` | txgnn-service | txgnn-neo4j outputs (read from the stack the same way) |
-| `HostedZoneId` | txgnn-service | txgnn-dns output; only with `EnableDomainCertificate=true` |
-| `ImageUri` | txgnn-service | `<repository URI>@sha256:<digest>`; empty until the first image is pushed |
-| `EnableDomainCertificate` | txgnn-service | `false` until txgnn.org is delegated to the txgnn-dns zone |
-| `DesiredCount` | txgnn-service | Number of tasks; 1 |
+**Changes that need a manager role:** anything in `txgnn-network`, `txgnn-dns`,
+`txgnn-data` or `txgnn-github-oidc`; anything the gate stops; and changes
+outside AWS (GitHub environment settings, the policies in
+[txgnn-prerequisites.md](txgnn-prerequisites.md)).
 
-## Deploying
+## Common tasks
 
-Review each change set before executing it:
+Commands assume `AWS_REGION=us-east-2` and a manager's credentials.
+
+### Deploy an app change
+
+1. Open a pull request. The checks workflow runs the TxGNN tests and lints
+   the templates.
+2. Merge to `master`. `deploy-service` starts and waits for approval.
+3. Approve it (Actions → TxGNN deploy → Review deployments), then read the
+   change set in the job summary. For a code change it shows `TaskDefinition`
+   replaced and `Service` modified.
+4. ECS starts the new task before stopping the old one, so there is no
+   downtime. If the new task never becomes healthy, the deployment circuit
+   breaker rolls back to the previous one.
+
+To redeploy without a code change: Actions → TxGNN deploy → Run workflow,
+`target: service`, from `master`. If nothing changed, nothing is deployed.
+
+### Monthly patching (Neo4j and the OS)
+
+After each new golden AMI: Actions → TxGNN deploy → Run workflow,
+`target: neo4j`, then approve it. What to expect:
+
+1. The change set shows `Neo4jLaunchTemplate` modified and `Neo4jInstance`
+   **replaced**.
+2. A new instance starts while the old one keeps serving. It installs the
+   newest Corretto 17 and Neo4j 5.26.x, loads the dump from S3, and signals
+   CloudFormation once the graph answers (up to 30 minutes).
+3. `neo4j.txgnn.internal` moves to the new instance (TTL 60 s, so up to
+   about a minute of errors) and the old one is terminated. If setup fails,
+   CloudFormation rolls back and the old instance keeps serving.
+
+If Neo4j already runs on the newest AMI, nothing is deployed. The same job
+deploys a new dump: upload it to the dump bucket, set `TXGNN_DUMPOBJECTKEY`
+to its key, and run it. The database is rebuilt from the dump on every
+replacement; the app only reads.
+
+### Roll back the app
+
+- **Revert the commit** on `master` (a revert PR). Merging it deploys the
+  previous code through the pipeline. Preferred.
+- **Redeploy a previous image** (admin, faster). The repository keeps the
+  last 10 images, tagged with their commit SHA:
+
+  ```bash
+  aws ecr describe-images --repository-name txgnn-server \
+    --query 'reverse(sort_by(imageDetails,&imagePushedAt))[:5].[imagePushedAt,imageTags[0],imageDigest]' --output table
+  REPO=$(aws cloudformation describe-stacks --stack-name txgnn-service \
+    --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
+  IMAGE_URI="$REPO@sha256:<digest>"
+  ```
+
+  Then deploy `txgnn-service` with that `IMAGE_URI` (see "Manual fallback").
+  The next merge to `master` deploys the latest code again, so revert the
+  bad commit too.
+
+### Check health
 
 ```bash
-P=infra/txgnn.params.json
-param() { jq -er --arg k "$1" '.[$k]' "$P"; }
-TAGS="project=txgnn_migration environment=production ManagedBy=cloudformation"
+curl -fsS https://txgnn.org/healthz                    # {"status":"ok"}
 
-# Newest available golden AMI with that name, owned by the security account
-IMAGE_ID=$(aws ec2 describe-images --region us-east-2 \
-  --owners "$(param GoldenAmiOwnerAccountId)" \
-  --filters "Name=name,Values=$(param GoldenAmiNamePattern)" "Name=state,Values=available" \
+aws ecs describe-services --cluster txgnn --services txgnn-server \
+  --query 'services[0].{running:runningCount,desired:desiredCount,rollout:deployments[].rolloutState}'
+
+TG=$(aws ecs describe-services --cluster txgnn --services txgnn-server \
+  --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
+aws elbv2 describe-target-health --target-group-arn "$TG" \
+  --query 'TargetHealthDescriptions[].TargetHealth.State'   # ["healthy"]
+
+aws logs tail /ecs/txgnn-server --since 30m              # gunicorn and request logs
+```
+
+To look at Neo4j itself, open a shell with SSM Session Manager (there is no
+SSH): `aws ssm start-session --target <txgnn-neo4j output Neo4jInstanceId>`,
+then `systemctl status neo4j`.
+
+### Manual fallback
+
+Used by a manager for the manager-only stacks, for a change set the pipeline
+stopped, or when GitHub Actions is unavailable. Use your own credentials
+(no `--role-arn`), always create the change set first, and read it before
+executing.
+
+[`cfn_overrides.py`](cfn_overrides.py) builds every template's parameters.
+It takes each value from the first source that has it: `KEY=VALUE`
+arguments, `TXGNN_<KEY>` environment variables, `infra/txgnn.params.json`,
+then the outputs of the `txgnn-network`, `txgnn-neo4j`, `txgnn-dns` and
+`txgnn-service` stacks. Anything still unset takes the template default.
+
+```bash
+TAGS="project=txgnn_migration environment=production ManagedBy=cloudformation"
+ov() { uv run --with pyyaml python3 infra/cfn_overrides.py "$@"; }
+
+deploy() {   # deploy STACK [KEY=VALUE ...]: creates a change set, doesn't execute it
+  aws cloudformation deploy --stack-name "$1" --template-file "infra/$1.yaml" \
+    --capabilities CAPABILITY_NAMED_IAM --no-execute-changeset --tags $TAGS \
+    --parameter-overrides $(ov "infra/$1.yaml" "${@:2}")
+}
+
+# Service, with an image digest (see "Roll back the app" for IMAGE_URI)
+deploy txgnn-service ImageUri="$IMAGE_URI"
+
+# Neo4j, on the newest golden AMI
+P=infra/txgnn.params.json
+IMAGE_ID=$(aws ec2 describe-images --owners "$(jq -r .GoldenAmiOwnerAccountId $P)" \
+  --filters "Name=name,Values=$(jq -r .GoldenAmiNamePattern $P)" Name=state,Values=available \
   --query 'sort_by(Images,&CreationDate)[-1].ImageId' --output text)
+deploy txgnn-neo4j ImageId="$IMAGE_ID" LaunchRoleName=
 
-aws cloudformation deploy --region us-east-2 --stack-name txgnn-network \
-  --template-file infra/txgnn-network.yaml --no-execute-changeset --tags $TAGS \
-  --parameter-overrides FlowLogBucketArn="$(param FlowLogBucketArn)"
-
-aws cloudformation deploy --region us-east-2 --stack-name txgnn-neo4j \
-  --template-file infra/txgnn-neo4j.yaml --capabilities CAPABILITY_IAM \
-  --no-execute-changeset --tags $TAGS \
-  --parameter-overrides ImageId="$IMAGE_ID" DumpObjectKey="$(param DumpObjectKey)" \
-    GoldenAmiKmsKeyArn="$(param GoldenAmiKmsKeyArn)" LaunchRoleName="$(param LaunchRoleName)"
+# Manager-only stacks
+deploy txgnn-network
+deploy txgnn-dns          # keep EnableSiteRecords=true, or the site's records are removed
+deploy txgnn-data
+deploy txgnn-github-oidc
 ```
 
-The instance signals CloudFormation only once Neo4j answers with a non-empty
-graph; creation waits up to 30 minutes and rolls back if setup fails.
+`deploy` prints the change set's ID. Review it in the console or with
+`aws cloudformation describe-change-set --change-set-name <id>`, then run
+`aws cloudformation execute-change-set --change-set-name <id>`.
 
-## Patching Neo4j and the OS
+Leave `LaunchRoleName` empty. Set it only if your own role can't use the
+golden AMI key (see [txgnn-prerequisites.md](txgnn-prerequisites.md)): the
+stack then adds a KMS policy for that role, and the next pipeline run stops
+on its removal until you deploy again with `LaunchRoleName=`.
 
-Patching means a new golden AMI: re-run the lookup and the `txgnn-neo4j`
-deploy. The change set should show `Neo4jLaunchTemplate` modified and
-`Neo4jInstance` **replaced**; check that before executing. The same happens
-when `DumpObjectKey`, `Neo4jVersion` or `InstanceType` changes.
+## Configuration
 
-1. CloudFormation starts a new instance; the old one keeps serving.
-2. The new instance installs the newest Corretto 17 and Neo4j 5.26.x (unless
-   `Neo4jVersion` pins a patch), locks them with `dnf versionlock`, downloads
-   and loads the dump, starts Neo4j and signals.
-3. CloudFormation moves `neo4j.txgnn.internal` to the new address (TTL 60 s)
-   and terminates the old instance. If step 2 fails, it rolls back and the old
-   instance stays.
+| Name | Where | Value |
+|---|---|---|
+| `TXGNN_DEPLOY_ROLE_ARN` | GitHub variable | `txgnn-github-oidc` output `DeployRoleArn` |
+| `TXGNN_SERVICE_CFN_ROLE_ARN` | GitHub variable | `txgnn-github-oidc` output `ServiceExecutionRoleArn` |
+| `TXGNN_NEO4J_CFN_ROLE_ARN` | GitHub variable | `txgnn-github-oidc` output `Neo4jExecutionRoleArn` |
+| `TXGNN_PERMISSIONSBOUNDARYARN` | GitHub variable | `txgnn-github-oidc` output `WorkloadBoundaryPolicyArn` |
+| `TXGNN_GOLDENAMIOWNERACCOUNTID` | GitHub variable | Account that owns the golden AMI |
+| `TXGNN_GOLDENAMINAMEPATTERN` | GitHub variable | Name filter for the golden AL2023 AMI |
+| `TXGNN_GOLDENAMIKMSKEYARN` | GitHub variable | KMS key that encrypts the golden AMI |
+| `TXGNN_DUMPOBJECTKEY` | GitHub variable | Key of the Neo4j dump in the dump bucket |
+| `infra/txgnn.params.json` | Admin's checkout (gitignored) | The same values plus the admin-only stacks' parameters, for manual deploys; copy [`txgnn.params.example.json`](txgnn.params.example.json) |
 
-The database is rebuilt from the dump every time, so nothing written to
-Neo4j survives a replacement (the app only reads). Stopping and starting the
-instance keeps the data and does not re-run setup. The password is applied at
-an instance's first boot, so a new secret value takes effect at the next
-replacement.
+The GitHub variables are set on the `txgnn-production` environment
+(Settings → Environments), together with the required reviewers and
+"Deployment branches: `master`". None are secrets, but the repo is public:
+account IDs and ARNs go only in these two places, never in templates, docs
+or logs.
 
-## Flow log bucket (not changed by these templates)
+## Security basics
 
-Flow logs go to `<FLOW_LOG_BUCKET>/vpc-flow-logs/txgnn/` in Parquet with
-hourly, Hive-compatible partitions, so objects land under
-`vpc-flow-logs/txgnn/AWSLogs/aws-account-id=<TXGNN_ACCOUNT_ID>/aws-service=vpcflowlogs/aws-region=us-east-2/year=…/month=…/day=…/hour=…/`.
-S3 delivery uses no IAM role; the bucket's policy must allow the log delivery
-service. Add these statements to the bucket policy (in the bucket's own
-account, which may be a central log account):
+- **No console edits.** Change resources only through the templates, or the
+  next deploy undoes the change (or fails on drift).
+- **The Neo4j password** is generated by Secrets Manager and exists only
+  there: never in a template, parameter, output, image or log. The service
+  receives it through the task definition's `secrets`; the instance reads it
+  once at first boot.
+- **Neo4j is private.** No public IP, no SSH, no key pair; SSM only. Bolt
+  (7687) is open only to the service's security group, and Neo4j's HTTP
+  ports are off. Auth is on and there are no plugins.
+- **The app container** runs as a non-root user with a read-only root
+  filesystem and all Linux capabilities dropped. Its task role has no AWS
+  permissions.
+- **Permissions boundary.** Every IAM role the pipeline's stacks create must
+  carry the TxGNN boundary (`txgnn-workload-boundary`), which caps it at
+  what TxGNN needs: pulling the image, writing its logs, reading the Neo4j
+  secret and the dump, and SSM.
+- **The pipeline can't change its own access.** The deploy role can only run
+  change sets on `txgnn-service` and `txgnn-neo4j`, each through its own
+  execution role. Those roles can manage only roles named after their stack
+  that carry the boundary, can't remove a boundary, and can't create users or
+  managed policies. `txgnn-github-oidc`, which defines all of this, is
+  deployed only by an admin. Only the `txgnn-production` environment of this
+  repo can assume the deploy role.
 
-```json
-{
-  "Sid": "TxgnnFlowLogsWrite",
-  "Effect": "Allow",
-  "Principal": { "Service": "delivery.logs.amazonaws.com" },
-  "Action": "s3:PutObject",
-  "Resource": "arn:aws:s3:::<FLOW_LOG_BUCKET>/vpc-flow-logs/txgnn/AWSLogs/aws-account-id=<TXGNN_ACCOUNT_ID>/*",
-  "Condition": {
-    "StringEquals": {
-      "aws:SourceAccount": "<TXGNN_ACCOUNT_ID>",
-      "s3:x-amz-acl": "bucket-owner-full-control"
-    },
-    "ArnLike": { "aws:SourceArn": "arn:aws:logs:us-east-2:<TXGNN_ACCOUNT_ID>:*" }
-  }
-},
-{
-  "Sid": "TxgnnFlowLogsAclCheck",
-  "Effect": "Allow",
-  "Principal": { "Service": "delivery.logs.amazonaws.com" },
-  "Action": ["s3:GetBucketAcl", "s3:ListBucket"],
-  "Resource": "arn:aws:s3:::<FLOW_LOG_BUCKET>",
-  "Condition": {
-    "StringEquals": { "aws:SourceAccount": "<TXGNN_ACCOUNT_ID>" },
-    "ArnLike": { "aws:SourceArn": "arn:aws:logs:us-east-2:<TXGNN_ACCOUNT_ID>:*" }
-  }
-}
-```
+## Outside this repo
 
-If the bucket uses SSE-KMS with a customer managed key, that key's policy also
-needs:
+- **Flow-log bucket** (another account): its bucket policy must allow log
+  delivery from this account.
+- **Golden AMI KMS key** (security account): its key policy must let this
+  account use it.
 
-```json
-{
-  "Sid": "TxgnnFlowLogsUseKey",
-  "Effect": "Allow",
-  "Principal": { "Service": "delivery.logs.amazonaws.com" },
-  "Action": ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey"],
-  "Resource": "*",
-  "Condition": {
-    "StringEquals": { "aws:SourceAccount": "<TXGNN_ACCOUNT_ID>" },
-    "ArnLike": { "aws:SourceArn": "arn:aws:logs:us-east-2:<TXGNN_ACCOUNT_ID>:*" }
-  }
-}
-```
-
-The role that deploys `txgnn-network` needs `logs:CreateLogDelivery` and
-`logs:DeleteLogDelivery`. With SSE-S3 no key statement is needed.
-
-## Golden AMI key
-
-The golden AMI's snapshots are encrypted with a key in the security account.
-Launching from it needs permission on both sides:
-
-- **This account**: the role that launches the instance (the deploy role, or
-  a CloudFormation service role) needs the `GoldenAmiKeyPolicy` managed policy
-  the stack creates. Set `LaunchRoleName` to attach it, or attach the policy
-  from the `GoldenAmiKeyPolicyArn` output. IAM Identity Center roles can't take
-  attachments; add the same statements to the permission set instead.
-- **Security account** (if not already shared with this account), in the key
-  policy:
-
-```json
-{
-  "Sid": "TxgnnAccountLaunchFromGoldenAmi",
-  "Effect": "Allow",
-  "Principal": { "AWS": "arn:aws:iam::<TXGNN_ACCOUNT_ID>:root" },
-  "Action": ["kms:DescribeKey", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKeyWithoutPlaintext", "kms:CreateGrant"],
-  "Resource": "*"
-}
-```
-
-## Neo4j instance
-
-- **Access**: no public IP, no key pair, no SSH; SSM Session Manager only.
-  IMDSv2 required, hop limit 1. Encrypted gp3 root volume.
-- **Network**: Bolt (7687) only from the service security group (output
-  `ServiceSecurityGroupId`); outbound only 443 (packages, S3, SSM, Secrets
-  Manager, the CloudFormation signal). Neo4j listens on the private address
-  only; HTTP/HTTPS browser ports are off. If the golden AMI's agents need
-  other outbound ports, add them to `Neo4jSecurityGroup`.
-- **Neo4j**: Community 5.26 on Corretto 17, both locked with `dnf versionlock`;
-  no plugins (setup fails if a jar is present); auth on;
-  `allow_csv_import_from_file_urls=false`; `db.transaction.timeout=30s`; usage
-  reporting off. Heap 2 GiB, page cache 3 GiB, sized for the 8 GiB instance
-  types the template allows (the store is 1.43 GiB).
-- **Password**: generated by Secrets Manager at deploy time, never in the template, a parameter or an output. The instance
-  reads it once at first boot and passes it to
-  `neo4j-admin dbms set-initial-password`; it is never logged. The service
-  gets the secret ARN from the `Neo4jPasswordSecretArn` output and connects to
-  the `Neo4jUri` output (`neo4j://neo4j.txgnn.internal:7687`) as user `neo4j`.
-- **Instance role**: `s3:GetObject` on the one dump object,
-  `secretsmanager:GetSecretValue` on the one secret, and
-  `AmazonSSMManagedInstanceCore`.
-
-## Service (txgnn-service.yaml)
-
-A standard ECS Fargate service behind an Application Load Balancer. 
-
-- **Image**: ECR repository `txgnn-server` (scan on push, immutable tags,
-  KMS-encrypted with the AWS-managed key, keeps the last 10 images; retained
-  if the stack is deleted). The image must be built for ARM64.
-- **Task**: Fargate ARM64, 0.5 vCPU, 1 GB, desired count 1. Port 8000.
-  `NEO4J_URI=neo4j://<Neo4jHostName>:7687`, `NEO4J_USER=neo4j`;
-  `NEO4J_PASSWORD` comes from the Neo4j secret through the task definition's
-  `secrets` (the secret is a plain string, so the whole value). Read-only root
-  filesystem, writable `/tmp` on Fargate task storage, the image's non-root
-  user, all Linux capabilities dropped, not privileged. Container health check
-  on `/healthz`; logs to `/ecs/txgnn-server` (90 days).
-- **Roles**: the execution role can pull only from this repository, read only
-  the Neo4j secret, and write only to `txgnn/*` streams in this log group. Two
-  wildcards are unavoidable: `ecr:GetAuthorizationToken` has no resource-level
-  permissions (`*`), and log stream names end in the task ID. The task role
-  has no permissions.
-- **Load balancer**: internet-facing in the public subnets; 443 and 80 from
-  anywhere, 80 only redirects to HTTPS; HTTPS policy
-  `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09` (TLS 1.2 and 1.3). Targets in the
-  private subnets accept 8000 only from the load balancer's security group (a
-  rule this stack adds to the service security group from `txgnn-neo4j`).
-  Health check on `/healthz`.
-- **Staged creation**: the HTTPS listener and the ECS service are created
-  only with `EnableDomainCertificate=true` (the service also needs
-  `ImageUri`). Until then the load balancer only redirects HTTP to an HTTPS
-  listener that doesn't exist yet: an ALB's AWS DNS name can't get an ACM
-  certificate, so there is no HTTPS before the txgnn.org certificate.
-
-### Deploying the service
-
-```bash
-P=infra/txgnn.params.json
-param() { jq -er --arg k "$1" '.[$k]' "$P"; }
-out() { aws cloudformation describe-stacks --region us-east-2 --stack-name "$1" \
-  --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
-TAGS="project=txgnn_migration environment=production ManagedBy=cloudformation"
-
-deploy_service() {   # extra Key=Value overrides as arguments
-  aws cloudformation deploy --region us-east-2 --stack-name txgnn-service \
-    --template-file infra/txgnn-service.yaml --capabilities CAPABILITY_IAM \
-    --no-execute-changeset --tags $TAGS \
-    --parameter-overrides \
-      VpcId="$(out txgnn-network VpcId)" \
-      PublicSubnetIds="$(out txgnn-network PublicSubnetAId),$(out txgnn-network PublicSubnetBId)" \
-      PrivateSubnetIds="$(out txgnn-network PrivateSubnetAId),$(out txgnn-network PrivateSubnetBId)" \
-      ServiceSecurityGroupId="$(out txgnn-neo4j ServiceSecurityGroupId)" \
-      Neo4jHostName="$(out txgnn-neo4j Neo4jUri | sed -E 's#^neo4j://##; s#:7687$##')" \
-      Neo4jPasswordSecretArn="$(out txgnn-neo4j Neo4jPasswordSecretArn)" \
-      "$@"
-}
-```
-
-Review and execute each change set it creates.
-
-1. **Repository and load balancer** (no image, no certificate yet):
-   `deploy_service`. This creates the repository, load balancer (HTTP
-   redirect only), cluster, roles and log group, but no service.
-2. **Image**: build for ARM64 and push it, then deploy with its digest:
-
-   ```bash
-   REPO=$(out txgnn-service RepositoryUri); TAG=$(git rev-parse --short HEAD)
-   aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin "${REPO%%/*}"
-   docker buildx build --platform linux/arm64 -t "$REPO:$TAG" --push apps/txgnn/server
-   DIGEST=$(aws ecr describe-images --region us-east-2 --repository-name txgnn-server \
-     --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text)
-   IMAGE_URI="$REPO@$DIGEST"
-   ```
-
-   The service waits for the certificate (step 3).
-3. **txgnn.org certificate and service**: once the registrar's nameservers
-   point at the `txgnn-dns` zone (its `NameServers` output), deploy with the
-   certificate and the image:
-
-   ```bash
-   deploy_service ImageUri="$IMAGE_URI" EnableDomainCertificate=true \
-     HostedZoneId="$(out txgnn-dns HostedZoneId)"
-   ALB=$(out txgnn-service LoadBalancerDnsName)
-   ```
-
-   CloudFormation waits until ACM has validated the certificate through that
-   zone, then creates the HTTPS listener and the service. Before adding any
-   DNS records for the site, test with the real certificate by pinning the
-   name to the load balancer (see "Testing the service").
-4. **Go live (cutover)**: after the tests below pass, turn on the alias A
-   records for `txgnn.org` and `www.txgnn.org` in the `txgnn-dns` stack,
-   with the load balancer's name and canonical hosted zone ID taken from the
-   `txgnn-service` outputs:
-
-   ```bash
-   aws cloudformation deploy --region us-east-2 --stack-name txgnn-dns \
-     --template-file infra/txgnn-dns.yaml --no-execute-changeset --tags $TAGS \
-     --parameter-overrides DomainName="$(param DomainName)" EnableSiteRecords=true \
-       LoadBalancerDnsName="$(out txgnn-service LoadBalancerDnsName)" \
-       LoadBalancerHostedZoneId="$(out txgnn-service LoadBalancerHostedZoneId)"
-   ```
-
-   The change set must show exactly two additions (`ApexA`, `WwwA`) and
-   nothing else; execute it. Then test with plain `curl` (no `--resolve`).
-
-   **Rollback**: deploy the same command with `EnableSiteRecords=false`. The
-   change set removes the two records and nothing else (the zone and the SPF
-   TXT record are kept).
-   Resolvers may keep the old answers for up to the records' TTL (60 seconds
-   for load balancer aliases).
-
-   Until cutover, `txgnn-dns` stays at `EnableSiteRecords=false` (the
-   default; the load balancer parameters default to empty). The SPF TXT
-   record for `txgnn.org` (`ApexSpf`, copied from Namecheap) doesn't depend on
-   that setting: the first deploy of this template adds it and nothing else,
-   and every later deploy keeps it, whether `EnableSiteRecords` is true or
-   false. It only takes effect once the registrar's nameservers point at the
-   zone.
-   There are no AAAA records because the load balancer is IPv4-only.
-5. **New versions**: push a new image and deploy with the new `ImageUri`. The
-   deployment circuit breaker rolls back a version whose tasks don't become
-   healthy.
-
-### Testing the service
-
-Before go-live (step 3), pin txgnn.org to the load balancer so the real
-certificate is checked without any DNS records:
-`BASE=https://txgnn.org` and
-`CURL="curl --resolve txgnn.org:443:$(dig +short "$ALB" | head -1)"`.
-After go-live, use plain `curl`.
-
-```bash
-$CURL -fsS "$BASE/healthz"                                    # {"status":"ok"}
-$CURL -fsS -o /dev/null -w '%{http_code}\n' "$BASE/"          # 200, front end
-$CURL -fsS "$BASE/api/diseases" | head -c 200; echo           # data from Neo4j
-$CURL -s -o /dev/null -w '%{http_code}\n' "$BASE/api/drug_predictions?disease_id=x%27%20OR%201=1"   # 400
-$CURL -sI "$BASE/" | grep -iE 'content-security-policy|x-content-type-options|x-frame-options'
-curl -sI "http://$ALB/healthz" | grep -iE '^(HTTP|location)'  # 301 to https
-openssl s_client -connect "$ALB:443" -servername txgnn.org -tls1_1 </dev/null 2>&1 | grep -q 'handshake failure\|no protocols' && echo "TLS 1.1 refused"
-```
-
-And in AWS:
-
-- `aws elbv2 describe-target-health --target-group-arn <target group>`:
-  one healthy target.
-- `aws ecs describe-services --cluster txgnn --services txgnn-server`: a
-  steady state, no failed deployments.
-- `aws ecs describe-task-definition --task-definition txgnn-server`:
-  `readonlyRootFilesystem: true`, `NEO4J_PASSWORD` only under `secrets`
-  (`valueFrom` is the secret's ARN), no `environment` entry for it.
-- Log group `/ecs/txgnn-server`: gunicorn start-up lines, requests, no
-  password or credential URI.
+The exact policy statements are in [txgnn-prerequisites.md](txgnn-prerequisites.md).

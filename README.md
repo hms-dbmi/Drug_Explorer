@@ -3,7 +3,7 @@
 ## Current status
 
 - **Drug Explorer** is live as a static site at https://drugexplorer.gehlenborglab.org. See [apps/drug-explorer/README.md](apps/drug-explorer/README.md).
-- **TxGNN**: migration in progress. See [apps/txgnn/README.md](apps/txgnn/README.md).
+- **TxGNN** is live at https://txgnn.org (as of December 23, 2026), on ECS Fargate behind an Application Load Balancer, with Neo4j on EC2 from the golden AMI. The old Elastic Beanstalk version is pending decommission. See [apps/txgnn/README.md](apps/txgnn/README.md).
 - The legacy files at the repo root (`src/`, `public/`, `application.py`, the `drug_server` submodule, `drugExplorer_quickstart.zip`) are kept for now and will be reorganized after the TxGNN migration.
 
 The original project description follows.

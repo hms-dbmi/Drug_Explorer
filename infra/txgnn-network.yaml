@@ -243,7 +243,7 @@ Resources:
         - !Ref PrivateRouteTable
 
   # --- Flow logs: S3 delivery needs no IAM role; the bucket policy grants
-  # delivery.logs.amazonaws.com (see infra/txgnn.md).
+  # delivery.logs.amazonaws.com (see infra/txgnn-prerequisites.md).
   VpcFlowLog:
     Type: AWS::EC2::FlowLog
     Properties:

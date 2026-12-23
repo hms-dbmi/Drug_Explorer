@@ -2,16 +2,15 @@
 
 The TxGNN Explorer: a Flask server that answers the front end's API calls from
 a Neo4j graph (TxGNN predictions and attention paths), and serves the compiled
-front end and its data files. This folder holds the version that is being
-migrated to a container on Python 3.13, to replace the Elastic Beanstalk
-version that was taken offline.
+front end and its data files. This folder holds the container version on
+Python 3.13 that replaced the Elastic Beanstalk version.
 
 ## Status
 
 | What | Status | Source |
 |---|---|---|
-| TxGNN Explorer on Elastic Beanstalk (Python 3.8) | **Offline**, taken down on purpose. txgnn.org is down until the replacement goes live. | See [Where the last deployed version came from](#where-the-last-deployed-version-came-from) |
-| This folder: container on Python 3.13 | The replacement, in progress. Runs locally against an empty Neo4j 5.26; tests against the real data come after the database dump. | `server/` |
+| This folder: container on Python 3.13 | **Live** at https://txgnn.org (as of December 23, 2026), on ECS Fargate behind an Application Load Balancer, with Neo4j on EC2 from the golden AMI. Deployed by GitHub Actions; see [infra/txgnn.md](../../infra/txgnn.md). | `server/` |
+| TxGNN Explorer on Elastic Beanstalk (Python 3.8) | Offline; **pending decommission**. | See [Where the last deployed version came from](#where-the-last-deployed-version-came-from) |
 
 ## Where the last deployed version came from
 
