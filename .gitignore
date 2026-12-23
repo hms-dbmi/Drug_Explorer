@@ -3,6 +3,12 @@
 # misc
 .DS_Store
 
+# Local environment files (may hold secrets); examples stay trackable
+.env
+.env.*
+!.env.example
+!.env.*.example
+
 colab_delivery/
 TxGNNExplorer/
 __pycache__/
