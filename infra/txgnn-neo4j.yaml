@@ -56,10 +56,17 @@ Parameters:
     Type: String
     Default: ""
     Description: >-
-      Optional: name of the IAM role that launches the instance (a
-      CloudFormation service role or the deploy role). The golden-AMI KMS
-      policy is attached to it. Leave empty to attach the policy yourself.
+      Leave empty for pipeline deploys: the txgnn-github-oidc Neo4j execution
+      role has the golden-AMI KMS permissions itself. Set it only for a manual
+      deploy by a role without them; the stack then creates the golden-AMI KMS
+      policy and attaches it to that role.
     AllowedPattern: "^[A-Za-z0-9+=,.@_-]{0,64}$"
+  PermissionsBoundaryArn:
+    Type: String
+    Description: >-
+      txgnn-github-oidc output WorkloadBoundaryPolicyArn. Every IAM role this
+      stack creates carries it as its permissions boundary.
+    AllowedPattern: "^arn:aws[a-z-]*:iam::[0-9]{12}:policy/[A-Za-z0-9+=,.@_/-]+$"
   PrivateZoneName:
     Type: String
     Default: txgnn.internal
@@ -167,9 +174,13 @@ Resources:
       SourceSecurityGroupId: !Ref ServiceSecurityGroup
 
   # --- Instance role: the dump object, the secret, and SSM; nothing else ------
+  # The name starts with the stack name: the pipeline's CloudFormation
+  # execution role may only manage roles with that prefix (txgnn-github-oidc).
   Neo4jRole:
     Type: AWS::IAM::Role
     Properties:
+      RoleName: !Sub "${AWS::StackName}-instance"
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
       Description: TxGNN Neo4j instance
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -210,13 +221,16 @@ Resources:
       Roles:
         - !Ref Neo4jRole
 
-  # --- KMS on the golden AMI's key, for the role that launches the instance.
-  # (see infra/txgnn.md).
+  # --- KMS on the golden AMI's key, only for a manual deploy whose role lacks
+  # it (LaunchRoleName). Pipeline deploys leave LaunchRoleName empty: the
+  # Neo4j execution role in txgnn-github-oidc has these permissions directly.
   GoldenAmiKeyPolicy:
     Type: AWS::IAM::ManagedPolicy
+    Condition: AttachToLaunchRole
     Properties:
       Description: Launch EC2 instances from the KMS-encrypted golden AMI
-      Roles: !If [AttachToLaunchRole, [!Ref LaunchRoleName], !Ref "AWS::NoValue"]
+      Roles:
+        - !Ref LaunchRoleName
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -242,6 +256,20 @@ Resources:
   Neo4jLaunchTemplate:
     Type: AWS::EC2::LaunchTemplate
     Properties:
+      # Tags on the launch template itself (CloudFormation doesn't tag it).
+      # The pipeline may only add versions to a template tagged with this
+      # stack's txgnn-stack tag (txgnn-github-oidc).
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags:
+            - Key: project
+              Value: txgnn_migration
+            - Key: txgnn-stack
+              Value: !Ref "AWS::StackName"
+            - Key: environment
+              Value: production
+            - Key: ManagedBy
+              Value: cloudformation
       LaunchTemplateData:
         ImageId: !Ref ImageId
         InstanceType: !Ref InstanceType
@@ -402,7 +430,10 @@ Resources:
 
   Neo4jInstance:
     Type: AWS::EC2::Instance
-    DependsOn: GoldenAmiKeyPolicy
+    # Launch after the KMS policy is attached, when there is one: DependsOn
+    # can't be conditional, but a Ref inside Fn::If only counts when true.
+    Metadata:
+      GoldenAmiKeyPolicy: !If [AttachToLaunchRole, !Ref GoldenAmiKeyPolicy, ""]
     CreationPolicy:
       ResourceSignal:
         Count: 1
@@ -469,5 +500,6 @@ Outputs:
   Neo4jInstanceId:
     Value: !Ref Neo4jInstance
   GoldenAmiKeyPolicyArn:
-    Description: Attach to any other role that launches instances from the golden AMI
+    Condition: AttachToLaunchRole
+    Description: The golden-AMI KMS policy attached to LaunchRoleName
     Value: !Ref GoldenAmiKeyPolicy
