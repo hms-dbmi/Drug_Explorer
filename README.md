@@ -1,69 +1,41 @@
 # A Visual Explanation Interface for GNN-based Drug Repurposing
 
-## Current status
+This repository holds two visual tools for exploring drug repurposing
+predictions from graph neural networks:
 
-- **Drug Explorer** is live as a static site at https://drugexplorer.gehlenborglab.org. See [apps/drug-explorer/README.md](apps/drug-explorer/README.md).
-- **TxGNN** is live at https://txgnn.org (as of December 23, 2026), on ECS Fargate behind an Application Load Balancer, with Neo4j on EC2 from the golden AMI. The old Elastic Beanstalk version is pending decommission. See [apps/txgnn/README.md](apps/txgnn/README.md).
-- The legacy files at the repo root (`src/`, `public/`, `application.py`, the `drug_server` submodule, `drugExplorer_quickstart.zip`) are kept for now and will be reorganized after the TxGNN migration.
+- **Drug Explorer**: a static site at https://drugexplorer.gehlenborglab.org
+  (preprint: <https://osf.io/yhdpv>).
+- **TxGNN Explorer**: a Flask app backed by Neo4j at https://txgnn.org.
 
-The original project description follows.
+## Repository layout
 
-![!interface](https://github.com/wangqianwen0418/Drug_Explorer/blob/master/imgs/interface.jpg)
+| Path | What it holds |
+|---|---|
+| [`apps/drug-explorer`](apps/drug-explorer/README.md) | The Drug Explorer static site, its source and tests |
+| [`apps/txgnn`](apps/txgnn/README.md) | The TxGNN Explorer server, its compiled front end and tests |
+| [`infra`](infra/README.md) | CloudFormation templates, deploy scripts and deployment docs for both apps |
+| [`.github`](.github/workflows) | GitHub Actions: checks on pull requests, and the deploys |
 
-**Interactive Online Demo:** <http://drugexplorer.gehlenborglab.org>  
-**Preprint:** <https://osf.io/yhdpv>
+## Deploying
 
-## Code Structure
-- drug_server/ includes the python files to access backend ML models
-- src/ includes the typescript files to run the front-end visualization
+- Drug Explorer: [infra/drug-explorer.md](infra/drug-explorer.md)
+- TxGNN: [infra/txgnn.md](infra/txgnn.md)
 
-This project is developed and tested using `node@16.10.0` `python@3.8.5`
+## History
 
-## Quick Start
+Earlier versions are kept as tags:
 
-Download and unzip the [quickstart.zip](https://github.com/wangqianwen0418/Drug_Explorer/raw/master/drugExplorer_quickstart.zip)
+| Tag | What it is |
+|---|---|
+| `drug-explorer-live-2022` | Drug Explorer as it ran before the 2026 migration |
+| `txgnn-live-2024` | TxGNN Explorer as it ran before the 2026 migration |
+| `archive/pre-cleanup-2026-12` | This repository before the post-migration clean-up, including the original React front end and Python server at the root |
+| `archive/txgnn_v2`, `archive/user_study` | The former `txgnn_v2` and `user_study` branches |
 
+To look at one:
+
+```bash
+git fetch --tags origin
+git switch --detach txgnn-live-2024                     # browse it read-only
+git switch -c my-branch archive/pre-cleanup-2026-12     # or start a branch from it
 ```
-cd drugExplorer_quickstart
-```
-
-Create virtual environment and install python dependencies
-```
-conda create --name dgl --file requirements.txt
-```
-
-run the python server
-```
-conda activate dgl
-python application.py
-```
-
-go to `localhost:8002` in your web browser
-
-## Run in Development Mode
-
-### front end
-
-install front-end dependencies
-```
-npm install
-```
-
-run the front end
-```
-npm start
-```
-
-### back end
-back-end server dependencies
-```
-conda create --name dgl --file drug_server/requirements.txt
-```
-
-run the python server
-```
-conda activate dgl
-python drug_server/application.py
-```
-
-go to `localhost:3006` in your web browser
