@@ -1,0 +1,25 @@
+# Allowlist: the build context holds only what the Dockerfile copies.
+# Everything else (mykeys.py, .env, *.pem, .git, tests/, colab_delivery/,
+# local data folders, notes) never reaches the image or the build context.
+*
+!application.py
+!api.py
+!config.py
+!database.py
+!utils.py
+!vis.py
+!gunicorn.conf.py
+!requirements.lock
+!build/
+!txgnn_data_v2/
+
+# Belt and braces, in case a pattern above is ever widened.
+**/mykeys.py
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/.git
+**/tests
+**/__pycache__
+**/.DS_Store

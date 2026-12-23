@@ -1,0 +1,325 @@
+# TxGNN deploys (see "How a change reaches production" in infra/txgnn.md).
+#   deploy-service: txgnn-service after a merge to master that touches the app
+#                   or its template, or on manual trigger with target=service.
+#   deploy-neo4j:   txgnn-neo4j on manual trigger with target=neo4j only, to
+#                   relaunch Neo4j on the newest golden AMI (monthly patching).
+# Both run in the txgnn-production environment (required reviewers; only that
+# environment can assume the deploy role from infra/txgnn-github-oidc.yaml).
+# Every change goes through a CloudFormation change set that is summarized in
+# the job summary and stopped before any removal or dangerous replacement.
+# This repo is public, so are these logs: account IDs are masked, and nothing
+# here prints ARNs, AMI names or data values.
+name: TxGNN deploy
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "apps/txgnn/**"
+      - "infra/txgnn-service.yaml"
+      # Documentation doesn't deploy.
+      - "!apps/txgnn/**/*.md"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to deploy
+        type: choice
+        options: [service, neo4j]
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: txgnn-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+  SITE: https://txgnn.org
+
+jobs:
+  deploy-service:
+    if: github.event_name == 'push' || inputs.target == 'service'
+    # Native ARM64 runner: the image is built for linux/arm64 without QEMU.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    environment:
+      name: txgnn-production
+      url: https://txgnn.org
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      STACK: txgnn-service
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      # Hashed lock first; pytest and PyYAML separately (a hashed install refuses unhashed pins).
+      - name: Install the TxGNN server, pytest and PyYAML
+        run: |
+          python3 -m pip install --disable-pip-version-check --require-hashes -r apps/txgnn/server/requirements.lock
+          python3 -m pip install --disable-pip-version-check -r apps/txgnn/server/tests/requirements.txt "pyyaml==6.0.3"
+
+      - name: Run the TxGNN tests
+        working-directory: apps/txgnn/server
+        run: python3 -m pytest -q tests
+
+      - name: Get AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.TXGNN_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          role-duration-seconds: 3600
+          role-session-name: txgnn-deploy-service-${{ github.run_id }}
+          mask-aws-account-id: true
+
+      # Tagged with the commit SHA (tags are immutable); a re-run reuses the pushed image.
+      - name: Build and push the image (linux/arm64)
+        run: |
+          set -euo pipefail
+          REPO=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='RepositoryUri'].OutputValue" --output text)
+          echo "::add-mask::$REPO"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
+          if docker pull --quiet "$REPO:$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "The image for this commit is already in ECR; reusing it."
+          else
+            docker build --pull --platform linux/arm64 -t "$REPO:$GITHUB_SHA" apps/txgnn/server
+            docker push --quiet "$REPO:$GITHUB_SHA"
+          fi
+          DIGEST=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO:$GITHUB_SHA" \
+            | grep -F "$REPO@" | head -n 1 | cut -d@ -f2)
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Couldn't read the pushed image's digest."; exit 1
+          fi
+          echo "Image digest: $DIGEST"
+          echo "IMAGE_URI=$REPO@$DIGEST" >> "$GITHUB_ENV"
+
+      - name: Build the stack parameters
+        env:
+          TXGNN_PERMISSIONSBOUNDARYARN: ${{ vars.TXGNN_PERMISSIONSBOUNDARYARN }}
+        run: |
+          python3 infra/cfn_overrides.py infra/txgnn-service.yaml \
+            "ImageUri=$IMAGE_URI" EnableDomainCertificate=true --json > "$RUNNER_TEMP/params.json"
+
+      - name: Create the change set
+        env:
+          CFN_ROLE_ARN: ${{ vars.TXGNN_SERVICE_CFN_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          NAME="txgnn-deploy-service-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "CHANGE_SET=$NAME" >> "$GITHUB_ENV"
+          aws cloudformation create-change-set --stack-name "$STACK" --change-set-name "$NAME" \
+            --change-set-type UPDATE --template-body file://infra/txgnn-service.yaml \
+            --parameters "file://$RUNNER_TEMP/params.json" --capabilities CAPABILITY_NAMED_IAM \
+            --role-arn "$CFN_ROLE_ARN" --description "TxGNN service ${GITHUB_SHA::12}" >/dev/null
+          if ! aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$NAME"; then
+            REASON=$(aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$NAME" \
+              --query StatusReason --output text)
+            if [[ "$REASON" == *"didn't contain changes"* || "$REASON" == *"No updates are to be performed"* ]]; then
+              echo "No changes to deploy; the stack already runs this image and template."
+              echo "### No changes to $STACK" >> "$GITHUB_STEP_SUMMARY"
+              aws cloudformation delete-change-set --stack-name "$STACK" --change-set-name "$NAME"
+              echo "NO_CHANGES=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "::error::Creating the change set failed: $REASON"; exit 1
+          fi
+          aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$NAME" \
+            --output json > "$RUNNER_TEMP/changeset.json"
+
+      # Stops on any Remove, or on replacing the load balancer, repository,
+      # cluster or ECS service.
+      - name: Review the change set
+        if: env.NO_CHANGES != 'true'
+        run: python3 infra/txgnn_changeset.py "$RUNNER_TEMP/changeset.json" --protect LoadBalancer,Repository,Cluster,Service
+
+      - name: Execute the change set
+        if: env.NO_CHANGES != 'true'
+        run: |
+          set -euo pipefail
+          aws cloudformation execute-change-set --stack-name "$STACK" --change-set-name "$CHANGE_SET"
+          if ! aws cloudformation wait stack-update-complete --stack-name "$STACK"; then
+            echo "::error::The stack update failed; CloudFormation rolls it back. Failed resources:"
+            aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 50 \
+              --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId,ResourceStatus,ResourceStatusReason]" \
+              --output text
+            exit 1
+          fi
+
+      - name: Verify the service
+        run: |
+          set -euo pipefail
+          aws ecs wait services-stable --cluster txgnn --services txgnn-server
+          TG=$(aws ecs describe-services --cluster txgnn --services txgnn-server \
+            --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
+          for attempt in $(seq 1 12); do
+            STATES=$(aws elbv2 describe-target-health --target-group-arn "$TG" \
+              --query 'TargetHealthDescriptions[].TargetHealth.State' --output text | tr '\t' '\n' | sort | uniq -c | xargs)
+            echo "Targets: ${STATES:-none}"
+            if [[ "$STATES" == *healthy* && "$STATES" != *unhealthy* && "$STATES" != *initial* ]]; then break; fi
+            if [ "$attempt" -eq 12 ]; then echo "::error::The target group isn't healthy."; exit 1; fi
+            sleep 10
+          done
+          curl -fsS --retry 6 --retry-all-errors --retry-delay 10 -m 20 "$SITE/healthz" \
+            | python3 -c 'import json, sys; assert json.load(sys.stdin)["status"] == "ok"'
+          echo "$SITE/healthz: ok"
+          curl -fsS --retry 6 --retry-all-errors --retry-delay 10 -m 60 "$SITE/api/diseases" \
+            | python3 -c 'import json, sys; d = json.load(sys.stdin); assert isinstance(d, list) and d; print(f"/api/diseases: {len(d)} diseases")'
+
+  deploy-neo4j:
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'neo4j'
+    runs-on: ubuntu-24.04
+    # Up to 30 minutes for the new instance to load the dump (creation policy), plus cleanup.
+    timeout-minutes: 75
+    environment:
+      name: txgnn-production
+      url: https://txgnn.org
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      STACK: txgnn-neo4j
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.18"
+
+      - name: Install PyYAML
+        run: python3 -m pip install --disable-pip-version-check "pyyaml==6.0.3"
+
+      - name: Get AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.TXGNN_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          role-duration-seconds: 3600
+          role-session-name: txgnn-deploy-neo4j-${{ github.run_id }}
+          mask-aws-account-id: true
+
+      # By owner and name pattern only; the name and owner aren't printed.
+      - name: Find the newest golden AMI
+        env:
+          OWNER: ${{ vars.TXGNN_GOLDENAMIOWNERACCOUNTID }}
+          PATTERN: ${{ vars.TXGNN_GOLDENAMINAMEPATTERN }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$OWNER"
+          IFS=$'\t' read -r IMAGE_ID CREATED < <(aws ec2 describe-images --owners "$OWNER" \
+            --filters "Name=name,Values=$PATTERN" "Name=state,Values=available" \
+            --query 'sort_by(Images, &CreationDate)[-1].[ImageId, CreationDate]' --output text)
+          if [[ ! "$IMAGE_ID" =~ ^ami-[0-9a-f]+$ ]]; then
+            echo "::error::No available golden AMI matches the owner and name pattern."; exit 1
+          fi
+          echo "Newest golden AMI: $IMAGE_ID (created $CREATED)"
+          echo "IMAGE_ID=$IMAGE_ID" >> "$GITHUB_ENV"
+
+      # LaunchRoleName stays empty: the Neo4j execution role has the golden-AMI KMS access.
+      - name: Build the stack parameters
+        env:
+          TXGNN_DUMPOBJECTKEY: ${{ vars.TXGNN_DUMPOBJECTKEY }}
+          TXGNN_GOLDENAMIKMSKEYARN: ${{ vars.TXGNN_GOLDENAMIKMSKEYARN }}
+          TXGNN_PERMISSIONSBOUNDARYARN: ${{ vars.TXGNN_PERMISSIONSBOUNDARYARN }}
+        run: |
+          python3 infra/cfn_overrides.py infra/txgnn-neo4j.yaml \
+            "ImageId=$IMAGE_ID" LaunchRoleName= --json > "$RUNNER_TEMP/params.json"
+
+      - name: Create the change set
+        env:
+          CFN_ROLE_ARN: ${{ vars.TXGNN_NEO4J_CFN_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+          NAME="txgnn-deploy-neo4j-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "CHANGE_SET=$NAME" >> "$GITHUB_ENV"
+          aws cloudformation create-change-set --stack-name "$STACK" --change-set-name "$NAME" \
+            --change-set-type UPDATE --template-body file://infra/txgnn-neo4j.yaml \
+            --parameters "file://$RUNNER_TEMP/params.json" --capabilities CAPABILITY_NAMED_IAM \
+            --role-arn "$CFN_ROLE_ARN" --description "TxGNN Neo4j $IMAGE_ID" >/dev/null
+          if ! aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$NAME"; then
+            REASON=$(aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$NAME" \
+              --query StatusReason --output text)
+            if [[ "$REASON" == *"didn't contain changes"* || "$REASON" == *"No updates are to be performed"* ]]; then
+              echo "No changes to deploy; Neo4j already runs on the newest golden AMI."
+              echo "### No changes to $STACK (already on $IMAGE_ID)" >> "$GITHUB_STEP_SUMMARY"
+              aws cloudformation delete-change-set --stack-name "$STACK" --change-set-name "$NAME"
+              echo "NO_CHANGES=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "::error::Creating the change set failed: $REASON"; exit 1
+          fi
+          aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$NAME" \
+            --output json > "$RUNNER_TEMP/changeset.json"
+
+      # Replacing the instance is the point; stops on any Remove, or on
+      # replacing the secret, the security groups (or their rules) or the
+      # private DNS zone or record.
+      - name: Review the change set
+        if: env.NO_CHANGES != 'true'
+        run: |
+          python3 infra/txgnn_changeset.py "$RUNNER_TEMP/changeset.json" --protect \
+            Neo4jPassword,ServiceSecurityGroup,Neo4jSecurityGroup,ServiceToNeo4jEgress,Neo4jFromServiceIngress,PrivateZone,Neo4jRecord
+
+      # The new instance loads the dump and signals within 30 minutes; the
+      # private DNS name then moves to it and the old instance is terminated.
+      - name: Execute the change set
+        if: env.NO_CHANGES != 'true'
+        run: |
+          set -euo pipefail
+          aws cloudformation execute-change-set --stack-name "$STACK" --change-set-name "$CHANGE_SET"
+          if ! aws cloudformation wait stack-update-complete --stack-name "$STACK"; then
+            echo "::error::The stack update failed; CloudFormation rolls it back and the old instance keeps serving. Failed resources:"
+            aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 50 \
+              --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId,ResourceStatus,ResourceStatusReason]" \
+              --output text
+            exit 1
+          fi
+
+      # The service reconnects through neo4j.txgnn.internal (60 s TTL), so allow a few minutes.
+      - name: Verify the site against the new instance
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+          site = os.environ["SITE"]
+
+          def get(path):
+              with urllib.request.urlopen(site + path, timeout=60) as r:
+                  return json.load(r)
+
+          for attempt in range(1, 11):
+              try:
+                  diseases = get("/api/diseases")
+                  assert isinstance(diseases, list) and diseases, "no diseases"
+                  print(f"{site}/api/diseases: {len(diseases)} diseases")
+                  # Treatable diseases first; any with predictions will do.
+                  ids = [d[0] for d in diseases if d[1]] + [d[0] for d in diseases if not d[1]]
+                  for disease_id in ids[:25]:
+                      try:
+                          predictions = get("/api/drug_predictions?disease_id=" + urllib.parse.quote(str(disease_id)))
+                      except urllib.error.HTTPError as e:
+                          if e.code == 404:
+                              continue
+                          raise
+                      if isinstance(predictions, list) and predictions:
+                          print(f"{site}/api/drug_predictions: {len(predictions)} predictions")
+                          sys.exit(0)
+                  raise AssertionError("no drug predictions for the first 25 diseases")
+              except Exception as e:
+                  print(f"attempt {attempt}: not ready ({type(e).__name__})")
+                  time.sleep(30)
+          print("::error::The site didn't answer correctly after the Neo4j deploy.")
+          sys.exit(1)
+          PY

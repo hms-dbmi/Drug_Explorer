@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  TxGNN: public Route 53 hosted zone for the TxGNN domain (txgnn.org).
+  Retained if the stack is deleted or the zone is replaced. Creating the zone
+  changes nothing live until the registrar's nameservers point at it.
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: Domain for the public hosted zone (txgnn.org).
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    ConstraintDescription: a lower-case fully qualified domain name, without a trailing dot
+  # Cutover: with EnableSiteRecords=false (the default) this template creates
+  # only the hosted zone, exactly as before these parameters existed.
+  EnableSiteRecords:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >-
+      Create alias A records for DomainName and www.DomainName that point at
+      the TxGNN load balancer (the cutover). false: no records.
+  LoadBalancerDnsName:
+    Type: String
+    Default: ""
+    Description: >-
+      txgnn-service output LoadBalancerDnsName. Required when EnableSiteRecords
+      is true; empty otherwise.
+    AllowedPattern: "^(([A-Za-z0-9-]+\\.)+elb\\.amazonaws\\.com)?$"
+    ConstraintDescription: an Elastic Load Balancing DNS name, or empty
+  LoadBalancerHostedZoneId:
+    Type: String
+    Default: ""
+    Description: >-
+      txgnn-service output LoadBalancerHostedZoneId (the load balancer's
+      canonical hosted zone). Required when EnableSiteRecords is true; empty
+      otherwise.
+    AllowedPattern: "^(Z[A-Z0-9]{1,31})?$"
+    ConstraintDescription: a Route 53 hosted zone ID, or empty
+
+Conditions:
+  CreateSiteRecords: !Equals [!Ref EnableSiteRecords, "true"]
+
+Rules:
+  SiteRecordsNeedLoadBalancer:
+    RuleCondition: !Equals [!Ref EnableSiteRecords, "true"]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref LoadBalancerDnsName, ""]]
+        AssertDescription: EnableSiteRecords needs LoadBalancerDnsName (txgnn-service output).
+      - Assert: !Not [!Equals [!Ref LoadBalancerHostedZoneId, ""]]
+        AssertDescription: EnableSiteRecords needs LoadBalancerHostedZoneId (txgnn-service output).
+
+Resources:
+  HostedZone:
+    Type: AWS::Route53::HostedZone
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Ref DomainName
+      HostedZoneConfig:
+        Comment: TxGNN public zone, managed by CloudFormation
+      HostedZoneTags:
+        - Key: project
+          Value: txgnn_migration
+        - Key: environment
+          Value: production
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # SPF for txgnn.org, copied from Namecheap; always created (not part of the
+  # cutover). Route 53 needs the TXT value in double quotes.
+  ApexSpf:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref DomainName
+      Type: TXT
+      TTL: "300"
+      ResourceRecords:
+        - '"v=spf1 include:spf.efwd.registrar-servers.com ~all"'
+
+  # --- Cutover records (only with EnableSiteRecords=true) -----------------------
+  ApexA:
+    Type: AWS::Route53::RecordSet
+    Condition: CreateSiteRecords
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !Ref LoadBalancerDnsName
+        HostedZoneId: !Ref LoadBalancerHostedZoneId
+        EvaluateTargetHealth: false
+
+  WwwA:
+    Type: AWS::Route53::RecordSet
+    Condition: CreateSiteRecords
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Sub "www.${DomainName}"
+      Type: A
+      AliasTarget:
+        DNSName: !Ref LoadBalancerDnsName
+        HostedZoneId: !Ref LoadBalancerHostedZoneId
+        EvaluateTargetHealth: false
+
+Outputs:
+  HostedZoneId:
+    Description: ID of the public hosted zone
+    Value: !Ref HostedZone
+    Export:
+      Name: !Sub "${AWS::StackName}-HostedZoneId"
+  NameServers:
+    Description: The zone's four nameservers, comma-separated; set these at the domain registrar
+    Value: !Join [",", !GetAtt HostedZone.NameServers]

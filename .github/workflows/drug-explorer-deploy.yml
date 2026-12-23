@@ -1,15 +1,20 @@
 # Production deploy of the static Drug Explorer (infra/deploy.sh) after a push
 # to master. The job runs in the "production" environment: it waits for a
 # required reviewer, and only that environment can assume the AWS deploy role
-# (infra/github-oidc.yaml). See infra/README.md.
+# (infra/github-oidc.yaml). See infra/drug-explorer.md.
 name: Drug Explorer deploy
 
 on:
   push:
     branches: [master]
+    # Drug Explorer's files only; TxGNN files and docs under infra/ don't deploy it.
     paths:
       - "apps/drug-explorer/**"
-      - "infra/**"
+      - "infra/drug-explorer-static.yaml"
+      - "infra/render.py"
+      - "infra/deploy.sh"
+      - "infra/test_function.py"
+      - ".github/workflows/drug-explorer-deploy.yml"
   workflow_dispatch:
 
 permissions: {}

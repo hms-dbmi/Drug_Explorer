@@ -9,9 +9,9 @@ needed at runtime.
 
 | App | Status | Host | Source |
 |---|---|---|---|
-| Drug Explorer (2022) | **Live** at https://drugexplorer.gehlenborglab.org since December 10, 2026 | S3 + CloudFront with `rewrite.js`, stack `drug-explorer-static` in us-east-1 ([infra/README.md](../../infra/README.md)) | Front end: tag `drug-explorer-live-2022` (`b054124`); API responses captured from the Flask app on 2026-12-04 |
+| Drug Explorer (2022) | **Live** at https://drugexplorer.gehlenborglab.org since December 10, 2026 | S3 + CloudFront with `rewrite.js`, stack `drug-explorer-static` in us-east-1 ([infra/drug-explorer.md](../../infra/drug-explorer.md)) | Front end: tag `drug-explorer-live-2022` (`b054124`); API responses captured from the Flask app on 2026-12-04 |
 | Drug Explorer, old Flask setup | Fallback only, until it is decommissioned | Elastic Beanstalk, us-east-2; no longer receives traffic | `source/` (reference copy) |
-| TxGNN | Migration in progress | — | — |
+| TxGNN | Migration in progress | — | [apps/txgnn/README.md](../txgnn/README.md) |
 
 ## How to make a change
 
@@ -22,7 +22,7 @@ needed at runtime.
 5. The deploy waits in the `production` environment until one of its required reviewers (Settings → Environments → production) approves it. It then creates a CloudFormation change set (listed in the job summary), executes it, uploads the files, invalidates the CloudFront cache, checks the function, and runs the browser check against the live site.
 
 A manual deploy with `infra/deploy.sh` is a documented fallback only; see
-[infra/README.md](../../infra/README.md#manual-deploy-fallback).
+[infra/drug-explorer.md](../../infra/drug-explorer.md#manual-deploy-fallback).
 
 ## Layout
 

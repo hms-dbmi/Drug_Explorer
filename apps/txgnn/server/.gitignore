@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.env
+*.pem
+mykeys.py
+# Local data used only by the offline import (colab_delivery/process.py, database.py)
+data/
+txgnn_data/
+colab_delivery/*
+!colab_delivery/*.py
+TxGNNExplorer/
+TxGNNExplorer_v2/
+node_emb_disease_sim/
+# The compiled TxGNN front end is committed on purpose (see apps/txgnn/README.md);
+# the repo root ignores build/ for the legacy app.
+!build/
+.venv/

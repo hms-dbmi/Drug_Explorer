@@ -1,0 +1,1009 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  GitHub Actions deploy access for TxGNN (us-east-2): a permissions boundary
+  for TxGNN workload roles, a deploy role for the txgnn-production environment
+  of hms-dbmi/Drug_Explorer, and one CloudFormation execution role each for
+  the txgnn-service and txgnn-neo4j stacks. Reuses the account's GitHub OIDC
+  provider.
+
+# Deployed once by an account admin; the pipeline can't deploy or change it
+# (the deploy role can only use change sets on txgnn-service and txgnn-neo4j,
+# and the execution roles can only manage roles named txgnn-service-* and
+# txgnn-neo4j-*). See "How a change reaches production" in infra/txgnn.md.
+#
+#   aws cloudformation deploy --region us-east-2 --stack-name txgnn-github-oidc \
+#     --template-file infra/txgnn-github-oidc.yaml --capabilities CAPABILITY_NAMED_IAM \
+#     --parameter-overrides GitHubOidcProviderArn=... GoldenAmiKmsKeyArn=... \
+#       GoldenAmiOwnerAccountId=... \
+#     --tags project=txgnn_migration environment=production ManagedBy=cloudformation
+
+Parameters:
+  GitHubOidcProviderArn:
+    Type: String
+    Description: ARN of the account's existing token.actions.githubusercontent.com OIDC provider
+    AllowedPattern: "^arn:aws[a-z-]*:iam::[0-9]{12}:oidc-provider/token\\.actions\\.githubusercontent\\.com$"
+  GoldenAmiKmsKeyArn:
+    Type: String
+    Description: KMS key that encrypts the golden AMI's snapshots (same value as for txgnn-neo4j)
+    AllowedPattern: "^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/(mrk-[a-f0-9]{32}|[a-f0-9-]{36})$"
+  GoldenAmiOwnerAccountId:
+    Type: String
+    Description: Account that owns the golden AMI; the Neo4j execution role can only launch AMIs it owns
+    AllowedPattern: "^[0-9]{12}$"
+  ServiceStackName:
+    Type: String
+    Default: txgnn-service
+    AllowedPattern: "^[a-z][a-z0-9-]{0,40}$"
+  Neo4jStackName:
+    Type: String
+    Default: txgnn-neo4j
+    AllowedPattern: "^[a-z][a-z0-9-]{0,40}$"
+  NetworkStackName:
+    Type: String
+    Default: txgnn-network
+    Description: Its VpcId and PrivateSubnetAId exports are imported
+    AllowedPattern: "^[a-z][a-z0-9-]{0,40}$"
+  DnsStackName:
+    Type: String
+    Default: txgnn-dns
+    Description: Its HostedZoneId export is imported (certificate validation records)
+    AllowedPattern: "^[a-z][a-z0-9-]{0,40}$"
+  DataStackName:
+    Type: String
+    Default: txgnn-data
+    Description: Its BucketName export is imported (the dump the instance reads)
+    AllowedPattern: "^[a-z][a-z0-9-]{0,40}$"
+  DomainName:
+    Type: String
+    Default: txgnn.org
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+  PrivateZoneName:
+    Type: String
+    Default: txgnn.internal
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+  RepositoryName:
+    Type: String
+    Default: txgnn-server
+    AllowedPattern: "^[a-z0-9][a-z0-9._/-]{1,100}$"
+  LogGroupName:
+    Type: String
+    Default: /ecs/txgnn-server
+    AllowedPattern: "^[A-Za-z0-9_/.#-]{1,200}$"
+  ClusterName:
+    Type: String
+    Default: txgnn
+    AllowedPattern: "^[A-Za-z0-9_-]{1,255}$"
+  EcsServiceName:
+    Type: String
+    Default: txgnn-server
+    AllowedPattern: "^[A-Za-z0-9_-]{1,255}$"
+
+Rules:
+  UsEast2Only:
+    Assertions:
+      - Assert: !Equals [!Ref "AWS::Region", us-east-2]
+        AssertDescription: The TxGNN stacks are deployed in us-east-2.
+
+Resources:
+  # --- Permissions boundary for every role the pipeline creates --------------
+  # The union of what the Neo4j instance role, the ECS task execution role and
+  # the task role (no permissions) need. A role's effective permissions are
+  # the intersection of its own policies and this boundary.
+  WorkloadBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_107
+            comment: ecr:GetAuthorizationToken (registry login for image pulls) has no resource-level permissions.
+          - id: CKV_AWS_111
+            comment: >-
+              The "*" statements are ecr:GetAuthorizationToken and the SSM agent
+              actions of AmazonSSMManagedInstanceCore, which AWS scopes to "*".
+    Properties:
+      ManagedPolicyName: txgnn-workload-boundary
+      Description: Permissions boundary for TxGNN workload roles (Neo4j instance, ECS task execution, ECS task)
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # ECS task execution role: pull the image.
+          - Sid: EcrLogin
+            Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: "*"
+          - Sid: PullTxgnnImage
+            Effect: Allow
+            Action:
+              - ecr:BatchCheckLayerAvailability
+              - ecr:BatchGetImage
+              - ecr:GetDownloadUrlForLayer
+            Resource: !Sub "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}"
+          # ECS task execution role: container logs.
+          - Sid: WriteTxgnnLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupName}:*"
+          # Execution role (NEO4J_PASSWORD) and Neo4j instance (initial password).
+          - Sid: ReadNeo4jPassword
+            Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${Neo4jStackName}/neo4j-password-*"
+          # Neo4j instance: the dump.
+          - Sid: ReadDump
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub
+              - "arn:${AWS::Partition}:s3:::${Bucket}/*"
+              - Bucket: !ImportValue
+                  Fn::Sub: "${DataStackName}-BucketName"
+          # Neo4j instance: AmazonSSMManagedInstanceCore (Session Manager and
+          # patching). AWS grants these on "*" in that managed policy.
+          - Sid: SsmAgent
+            Effect: Allow
+            Action:
+              - ssm:DescribeAssociation
+              - ssm:GetDeployablePatchSnapshotForInstance
+              - ssm:GetDocument
+              - ssm:DescribeDocument
+              - ssm:GetManifest
+              - ssm:ListAssociations
+              - ssm:ListInstanceAssociations
+              - ssm:PutInventory
+              - ssm:PutComplianceItems
+              - ssm:PutConfigurePackageResult
+              - ssm:UpdateAssociationStatus
+              - ssm:UpdateInstanceAssociationStatus
+              - ssm:UpdateInstanceInformation
+              - ssmmessages:CreateControlChannel
+              - ssmmessages:CreateDataChannel
+              - ssmmessages:OpenControlChannel
+              - ssmmessages:OpenDataChannel
+              - ec2messages:AcknowledgeMessage
+              - ec2messages:DeleteMessage
+              - ec2messages:FailMessage
+              - ec2messages:GetEndpoint
+              - ec2messages:GetMessages
+              - ec2messages:SendReply
+            Resource: "*"
+          # The managed policy has these on "*"; parameters in this account
+          # and region are all the agent reads.
+          - Sid: SsmAgentParameters
+            Effect: Allow
+            Action:
+              - ssm:GetParameter
+              - ssm:GetParameters
+            Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/*"
+
+  # --- Deploy role: assumed by .github/workflows/txgnn-deploy.yml ------------
+  # Only a job in the txgnn-production environment of hms-dbmi/Drug_Explorer
+  # gets a token with this sub; the environment's required reviewers and
+  # branch rule gate every deploy.
+  DeployRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_107
+            comment: ecr:GetAuthorizationToken (registry login to push the image) has no resource-level permissions.
+          - id: CKV_AWS_111
+            comment: >-
+              ecs:ListTasks is limited to the TxGNN cluster by condition;
+              ec2:DescribeImages and elasticloadbalancing:DescribeTargetHealth
+              are read-only and have no resource-level permissions.
+    Properties:
+      RoleName: txgnn-github-deploy
+      Description: GitHub Actions deploys of txgnn-service and txgnn-neo4j (txgnn-production environment only)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:hms-dbmi/Drug_Explorer:environment:txgnn-production
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Change sets only, each stack only with its own execution role,
+              # and only change sets named txgnn-deploy-*.
+              - Sid: ServiceChangeSetWithServiceRole
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${ServiceStackName}/*"
+                Condition:
+                  StringEquals:
+                    cloudformation:RoleArn: !GetAtt ServiceExecutionRole.Arn
+                  StringLike:
+                    cloudformation:ChangeSetName: txgnn-deploy-*
+              - Sid: Neo4jChangeSetWithNeo4jRole
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${Neo4jStackName}/*"
+                Condition:
+                  StringEquals:
+                    cloudformation:RoleArn: !GetAtt Neo4jExecutionRole.Arn
+                  StringLike:
+                    cloudformation:ChangeSetName: txgnn-deploy-*
+              - Sid: UseChangeSets
+                Effect: Allow
+                Action:
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DescribeStackEvents
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${ServiceStackName}/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${Neo4jStackName}/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/txgnn-deploy-*/*"
+              # Stack status (waiters) and outputs (infra/cfn_overrides.py).
+              - Sid: ReadStacks
+                Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${ServiceStackName}/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${Neo4jStackName}/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${NetworkStackName}/*"
+                  - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${DnsStackName}/*"
+              - Sid: PassExecutionRolesToCloudFormation
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !GetAtt ServiceExecutionRole.Arn
+                  - !GetAtt Neo4jExecutionRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+              # No resource-level permissions; returns a registry login token.
+              - Sid: EcrLogin
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: PushAndPullTxgnnImage
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !Sub "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}"
+              # Golden AMI lookup by owner and name; read-only, no resource-level permissions.
+              - Sid: FindGoldenAmi
+                Effect: Allow
+                Action: ec2:DescribeImages
+                Resource: "*"
+              # Verify a deploy.
+              - Sid: ReadTxgnnService
+                Effect: Allow
+                Action: ecs:DescribeServices
+                Resource: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${ClusterName}/${EcsServiceName}"
+              - Sid: ListTxgnnTasks
+                Effect: Allow
+                Action: ecs:ListTasks
+                Resource: "*"
+                Condition:
+                  ArnEquals:
+                    ecs:cluster: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/${ClusterName}"
+              - Sid: ReadTxgnnTasks
+                Effect: Allow
+                Action: ecs:DescribeTasks
+                Resource: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/${ClusterName}/*"
+              # Read-only, no resource-level permissions.
+              - Sid: ReadTargetHealth
+                Effect: Allow
+                Action: elasticloadbalancing:DescribeTargetHealth
+                Resource: "*"
+              - Sid: ReadTxgnnLogs
+                Effect: Allow
+                Action:
+                  - logs:DescribeLogStreams
+                  - logs:GetLogEvents
+                  - logs:FilterLogEvents
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupName}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupName}:*"
+      Tags:
+        - Key: project
+          Value: txgnn_migration
+        - Key: environment
+          Value: production
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # --- CloudFormation execution role for txgnn-service -----------------------
+  # What txgnn-service.yaml contains. The pipeline only updates the stack
+  # (creating it is an admin task), and it stops before replacing the load
+  # balancer, repository, cluster or ECS service, so those can be modified but
+  # not created or deleted here. Resources CloudFormation tags with
+  # aws:cloudformation:stack-name at creation are scoped by that tag; the rest
+  # by name or ARN.
+  ServiceExecutionRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_109
+            comment: >-
+              IAM writes are limited to roles named <service stack>-*, need the
+              TxGNN permissions boundary to create a role or set a boundary,
+              and can't remove a boundary or create users or managed policies.
+          - id: CKV_AWS_110
+            comment: Same as CKV_AWS_109; iam:PassRole is limited to those roles and to ecs-tasks.
+          - id: CKV_AWS_111
+            comment: >-
+              The "*" statements are actions without resource-level permissions
+              (ECS task definition register/deregister/describe, Describe*
+              calls) and acm:RequestCertificate, limited to the TxGNN domain by
+              condition. Each is explained in the policy.
+    Properties:
+      RoleName: txgnn-cfn-service
+      Description: CloudFormation execution role for the txgnn-service stack (used by the TxGNN pipeline)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: manage-txgnn-service
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: NeverLoosenIam
+                Effect: Deny
+                Action:
+                  - iam:DeleteRolePermissionsBoundary
+                  - iam:CreatePolicy
+                  - iam:CreatePolicyVersion
+                  - iam:SetDefaultPolicyVersion
+                  - iam:CreateUser
+                  - iam:CreateAccessKey
+                Resource: "*"
+
+              # --- ECR repository (modify only) ---
+              - Sid: Repository
+                Effect: Allow
+                Action:
+                  - ecr:DescribeRepositories
+                  - ecr:GetLifecyclePolicy
+                  - ecr:PutLifecyclePolicy
+                  - ecr:DeleteLifecyclePolicy
+                  - ecr:GetRepositoryPolicy
+                  - ecr:DeleteRepositoryPolicy
+                  - ecr:PutImageScanningConfiguration
+                  - ecr:PutImageTagMutability
+                  - ecr:ListTagsForResource
+                  - ecr:TagResource
+                  - ecr:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}"
+
+              # --- Log group (modify only) ---
+              - Sid: LogGroup
+                Effect: Allow
+                Action:
+                  - logs:PutRetentionPolicy
+                  - logs:DeleteRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
+                  - logs:ListTagsForResource
+                  - logs:GetDataProtectionPolicy
+                  - logs:DescribeIndexPolicies
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupName}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${LogGroupName}:*"
+              # Read-only: listing log groups and resource policies is account-wide in the API.
+              - Sid: LogsRead
+                Effect: Allow
+                Action:
+                  - logs:DescribeLogGroups
+                  - logs:DescribeResourcePolicies
+                Resource: "*"
+
+              # --- IAM: only roles named <stack>-*, always with the boundary ---
+              - Sid: CreateRolesWithBoundary
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePermissionsBoundary
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ServiceStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref WorkloadBoundary
+              - Sid: InlinePoliciesOnlyOnBoundedRoles
+                Effect: Allow
+                Action:
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ServiceStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref WorkloadBoundary
+              - Sid: ManageOwnRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRoleTags
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:DeleteRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ServiceStackName}-*"
+              - Sid: PassOwnRolesToEcsTasks
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ServiceStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
+
+              # --- ECS ---
+              # Register/deregister/describe task definition have no
+              # resource-level permissions. A task definition grants nothing by
+              # itself: running it needs the service below, and its roles are
+              # limited by PassOwnRolesToEcsTasks.
+              - Sid: TaskDefinitions
+                Effect: Allow
+                Action:
+                  - ecs:RegisterTaskDefinition
+                  - ecs:DeregisterTaskDefinition
+                  - ecs:DescribeTaskDefinition
+                Resource: "*"
+              - Sid: TagTaskDefinitions
+                Effect: Allow
+                Action:
+                  - ecs:TagResource
+                  - ecs:UntagResource
+                  - ecs:ListTagsForResource
+                Resource: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${EcsServiceName}:*"
+              - Sid: Cluster
+                Effect: Allow
+                Action:
+                  - ecs:DescribeClusters
+                  - ecs:UpdateCluster
+                  - ecs:UpdateClusterSettings
+                  - ecs:PutClusterCapacityProviders
+                  - ecs:TagResource
+                  - ecs:UntagResource
+                  - ecs:ListTagsForResource
+                Resource: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/${ClusterName}"
+              - Sid: Service
+                Effect: Allow
+                Action:
+                  - ecs:DescribeServices
+                  - ecs:UpdateService
+                  - ecs:ListServiceDeployments
+                  - ecs:TagResource
+                  - ecs:UntagResource
+                  - ecs:ListTagsForResource
+                Resource: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${ClusterName}/${EcsServiceName}"
+              - Sid: ServiceDeployments
+                Effect: Allow
+                Action:
+                  - ecs:DescribeServiceDeployments
+                  - ecs:StopServiceDeployment
+                Resource: !Sub "arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service-deployment/${ClusterName}/${EcsServiceName}/*"
+
+              # --- Security groups ---
+              # The load balancer's group (tagged by this stack), including
+              # re-creating it if a change replaces it, in the TxGNN VPC only.
+              - Sid: CreateGroupInTxgnnVpc
+                Effect: Allow
+                Action: ec2:CreateSecurityGroup
+                Resource:
+                  - !Sub
+                    - "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/${VpcId}"
+                    - VpcId: !ImportValue
+                        Fn::Sub: "${NetworkStackName}-VpcId"
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+              - Sid: TagNewGroups
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+                Condition:
+                  StringEquals:
+                    ec2:CreateAction: CreateSecurityGroup
+              - Sid: OwnSecurityGroups
+                Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupEgress
+                  - ec2:UpdateSecurityGroupRuleDescriptionsIngress
+                  - ec2:UpdateSecurityGroupRuleDescriptionsEgress
+                  - ec2:ModifySecurityGroupRules
+                  - ec2:CreateTags
+                  - ec2:DeleteTags
+                  - ec2:DeleteSecurityGroup
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref ServiceStackName
+              # ServiceFromLoadBalancerIngress: this stack's rule on the
+              # service group, which txgnn-neo4j owns (identified by its tags).
+              - Sid: RuleOnServiceGroup
+                Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:UpdateSecurityGroupRuleDescriptionsIngress
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref Neo4jStackName
+                    aws:ResourceTag/aws:cloudformation:logical-id: ServiceSecurityGroup
+              # Read-only; EC2 Describe* calls have no resource-level permissions.
+              - Sid: Ec2Read
+                Effect: Allow
+                Action:
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSecurityGroupRules
+                  - ec2:DescribeVpcs
+                  - ec2:GetSecurityGroupsForVpc
+                Resource: "*"
+
+              # --- Load balancer (modify only), target group, listeners ---
+              - Sid: LoadBalancer
+                Effect: Allow
+                Action:
+                  - elasticloadbalancing:ModifyLoadBalancerAttributes
+                  - elasticloadbalancing:SetSecurityGroups
+                  - elasticloadbalancing:SetSubnets
+                  - elasticloadbalancing:SetIpAddressType
+                  - elasticloadbalancing:AddTags
+                  - elasticloadbalancing:RemoveTags
+                  - elasticloadbalancing:CreateListener
+                Resource: !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:loadbalancer/app/*/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref ServiceStackName
+              # Creating a target group (when a change replaces it) has no tag
+              # to check yet; an unattached target group gives no access.
+              - Sid: CreateTargetGroup
+                Effect: Allow
+                Action: elasticloadbalancing:CreateTargetGroup
+                Resource: !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/*/*"
+              - Sid: TagOnCreate
+                Effect: Allow
+                Action: elasticloadbalancing:AddTags
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/*/*"
+                  - !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener/app/*/*/*"
+                Condition:
+                  StringEquals:
+                    elasticloadbalancing:CreateAction:
+                      - CreateTargetGroup
+                      - CreateListener
+              - Sid: OwnTargetGroupsAndListeners
+                Effect: Allow
+                Action:
+                  - elasticloadbalancing:ModifyTargetGroup
+                  - elasticloadbalancing:ModifyTargetGroupAttributes
+                  - elasticloadbalancing:RegisterTargets
+                  - elasticloadbalancing:DeregisterTargets
+                  - elasticloadbalancing:DeleteTargetGroup
+                  - elasticloadbalancing:ModifyListener
+                  - elasticloadbalancing:ModifyListenerAttributes
+                  - elasticloadbalancing:DeleteListener
+                  - elasticloadbalancing:AddTags
+                  - elasticloadbalancing:RemoveTags
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/*/*"
+                  - !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener/app/*/*/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref ServiceStackName
+              # Read-only; ELB Describe* calls have no resource-level permissions.
+              - Sid: ElbRead
+                Effect: Allow
+                Action:
+                  - elasticloadbalancing:DescribeLoadBalancers
+                  - elasticloadbalancing:DescribeLoadBalancerAttributes
+                  - elasticloadbalancing:DescribeTargetGroups
+                  - elasticloadbalancing:DescribeTargetGroupAttributes
+                  - elasticloadbalancing:DescribeTargetHealth
+                  - elasticloadbalancing:DescribeListeners
+                  - elasticloadbalancing:DescribeListenerAttributes
+                  - elasticloadbalancing:DescribeTags
+                Resource: "*"
+
+              # --- Certificate for txgnn.org and www.txgnn.org ---
+              # RequestCertificate has no resource ARN yet; it's limited to the
+              # two names by condition.
+              - Sid: RequestDomainCertificate
+                Effect: Allow
+                Action: acm:RequestCertificate
+                Resource: "*"
+                Condition:
+                  ForAllValues:StringEquals:
+                    acm:DomainNames:
+                      - !Ref DomainName
+                      - !Sub "www.${DomainName}"
+              - Sid: TagNewCertificate
+                Effect: Allow
+                Action: acm:AddTagsToCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:${AWS::Region}:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/aws:cloudformation:stack-name: !Ref ServiceStackName
+              - Sid: OwnCertificates
+                Effect: Allow
+                Action:
+                  - acm:DescribeCertificate
+                  - acm:ListTagsForCertificate
+                  - acm:AddTagsToCertificate
+                  - acm:RemoveTagsFromCertificate
+                  - acm:UpdateCertificateOptions
+                  - acm:DeleteCertificate
+                Resource: !Sub "arn:${AWS::Partition}:acm:${AWS::Region}:${AWS::AccountId}:certificate/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref ServiceStackName
+              # DNS validation records: CNAMEs named _*.<domain> and
+              # _*.www.<domain> in the txgnn-dns zone only.
+              - Sid: ValidationRecords
+                Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource: !Sub
+                  - "arn:${AWS::Partition}:route53:::hostedzone/${ZoneId}"
+                  - ZoneId: !ImportValue
+                      Fn::Sub: "${DnsStackName}-HostedZoneId"
+                Condition:
+                  ForAllValues:StringLike:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames:
+                      - !Sub "_*.${DomainName}"
+                      - !Sub "_*.www.${DomainName}"
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsRecordTypes: CNAME
+              - Sid: Route53ChangeStatus
+                Effect: Allow
+                Action: route53:GetChange
+                Resource: !Sub "arn:${AWS::Partition}:route53:::change/*"
+      Tags:
+        - Key: project
+          Value: txgnn_migration
+        - Key: environment
+          Value: production
+        - Key: ManagedBy
+          Value: cloudformation
+
+  # --- CloudFormation execution role for txgnn-neo4j -------------------------
+  # What txgnn-neo4j.yaml contains. The pipeline only updates the stack and
+  # stops before replacing the secret, security groups or private DNS, so
+  # those can be modified but not created or deleted here. The instance (and
+  # its launch template version) is what the monthly deploy replaces.
+  Neo4jExecutionRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_109
+            comment: >-
+              IAM writes are limited to roles and instance profiles named
+              <neo4j stack>-*, need the TxGNN permissions boundary to create a
+              role, set a boundary or change inline policies, may only attach
+              AmazonSSMManagedInstanceCore, and can't remove a boundary or
+              create users or managed policies.
+          - id: CKV_AWS_110
+            comment: Same as CKV_AWS_109; iam:PassRole is limited to those roles and to EC2.
+          - id: CKV_AWS_111
+            comment: >-
+              The "*" statements are EC2 Describe* and the SSM association
+              reads of the instance handler, which have no resource-level
+              permissions. Each is explained in the policy.
+    Properties:
+      RoleName: txgnn-cfn-neo4j
+      Description: CloudFormation execution role for the txgnn-neo4j stack (used by the TxGNN pipeline)
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: manage-txgnn-neo4j
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: NeverLoosenIam
+                Effect: Deny
+                Action:
+                  - iam:DeleteRolePermissionsBoundary
+                  - iam:CreatePolicy
+                  - iam:CreatePolicyVersion
+                  - iam:SetDefaultPolicyVersion
+                  - iam:CreateUser
+                  - iam:CreateAccessKey
+                Resource: "*"
+
+              # --- Secret (modify tags only; never read or change its value) ---
+              - Sid: SecretMetadata
+                Effect: Allow
+                Action:
+                  - secretsmanager:DescribeSecret
+                  - secretsmanager:TagResource
+                  - secretsmanager:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${Neo4jStackName}/neo4j-password-*"
+
+              # --- Security groups and their rules (modify only) ---
+              - Sid: OwnSecurityGroups
+                Effect: Allow
+                Action:
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupIngress
+                  - ec2:RevokeSecurityGroupEgress
+                  - ec2:UpdateSecurityGroupRuleDescriptionsIngress
+                  - ec2:UpdateSecurityGroupRuleDescriptionsEgress
+                  - ec2:ModifySecurityGroupRules
+                  - ec2:CreateTags
+                  - ec2:DeleteTags
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref Neo4jStackName
+
+              # --- IAM: only roles and instance profiles named <stack>-* ---
+              - Sid: CreateRolesWithBoundary
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePermissionsBoundary
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Neo4jStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref WorkloadBoundary
+              - Sid: InlinePoliciesOnlyOnBoundedRoles
+                Effect: Allow
+                Action:
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Neo4jStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref WorkloadBoundary
+              # The only managed policy the template attaches.
+              - Sid: AttachOnlySsmCore
+                Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Neo4jStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref WorkloadBoundary
+                  ArnEquals:
+                    iam:PolicyARN: !Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+              - Sid: ManageOwnRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRoleTags
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:DeleteRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Neo4jStackName}-*"
+              - Sid: ManageOwnInstanceProfiles
+                Effect: Allow
+                Action:
+                  - iam:CreateInstanceProfile
+                  - iam:GetInstanceProfile
+                  - iam:AddRoleToInstanceProfile
+                  - iam:RemoveRoleFromInstanceProfile
+                  - iam:DeleteInstanceProfile
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/${Neo4jStackName}-*"
+              - Sid: PassOwnRolesToEc2
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Neo4jStackName}-*"
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ec2.amazonaws.com
+              # AddRoleToInstanceProfile checks iam:PassRole without a service.
+              - Sid: PassOwnRolesToInstanceProfiles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${Neo4jStackName}-*"
+                Condition:
+                  "Null":
+                    iam:PassedToService: "true"
+
+              # --- Golden AMI key (formerly GoldenAmiKeyPolicy in txgnn-neo4j) ---
+              - Sid: UseGoldenAmiKey
+                Effect: Allow
+                Action:
+                  - kms:DescribeKey
+                  - kms:Decrypt
+                  - kms:ReEncryptFrom
+                  - kms:ReEncryptTo
+                  - kms:GenerateDataKeyWithoutPlaintext
+                Resource: !Ref GoldenAmiKmsKeyArn
+              - Sid: GoldenAmiKeyGrantsForEbsOnly
+                Effect: Allow
+                Action: kms:CreateGrant
+                Resource: !Ref GoldenAmiKmsKeyArn
+                Condition:
+                  Bool:
+                    kms:GrantIsForAWSResource: true
+
+              # --- Launch template and instance ---
+              # Only the launch template tagged txgnn-stack=<neo4j stack> (set
+              # by txgnn-neo4j.yaml). Tags can be changed only on a template
+              # that already has that tag, so no other template can gain it.
+              - Sid: Neo4jLaunchTemplate
+                Effect: Allow
+                Action:
+                  - ec2:CreateLaunchTemplateVersion
+                  - ec2:ModifyLaunchTemplate
+                  - ec2:CreateTags
+                  - ec2:DeleteTags
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:launch-template/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/txgnn-stack: !Ref Neo4jStackName
+              - Sid: RunFromNeo4jLaunchTemplate
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:launch-template/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/txgnn-stack: !Ref Neo4jStackName
+              - Sid: RunNeo4jInstance
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
+                  - !Sub
+                    - "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:subnet/${SubnetId}"
+                    - SubnetId: !ImportValue
+                        Fn::Sub: "${NetworkStackName}-PrivateSubnetAId"
+              - Sid: RunOnlyGoldenAmis
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}::image/*"
+                Condition:
+                  StringEquals:
+                    ec2:Owner: !Ref GoldenAmiOwnerAccountId
+              - Sid: RunOnlyInNeo4jGroup
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref Neo4jStackName
+                    aws:ResourceTag/aws:cloudformation:logical-id: Neo4jSecurityGroup
+              - Sid: RunOnlyAllowedInstances
+                Effect: Allow
+                Action: ec2:RunInstances
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition:
+                  StringEquals:
+                    ec2:InstanceType: [t3.large, t3a.large, m6i.large, m6a.large, m7i.large, m7a.large]
+                    ec2:MetadataHttpTokens: required
+              - Sid: TagAtLaunch
+                Effect: Allow
+                Action: ec2:CreateTags
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"
+                Condition:
+                  StringEquals:
+                    ec2:CreateAction: RunInstances
+              - Sid: OwnInstance
+                Effect: Allow
+                Action:
+                  - ec2:TerminateInstances
+                  - ec2:StopInstances
+                  - ec2:StartInstances
+                  - ec2:CreateTags
+                  - ec2:DeleteTags
+                  - ec2:MonitorInstances
+                  - ec2:UnmonitorInstances
+                  - ec2:ModifyInstanceAttribute
+                  - ec2:ModifyInstanceMetadataOptions
+                  - ec2:ModifyPrivateDnsNameOptions
+                  - ec2:ModifyInstanceCreditSpecification
+                  - ec2:AssociateIamInstanceProfile
+                  - ec2:ReplaceIamInstanceProfileAssociation
+                  - ec2:DisassociateIamInstanceProfile
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/aws:cloudformation:stack-name: !Ref Neo4jStackName
+              # Read-only; EC2 Describe* calls and the instance handler's SSM
+              # association reads have no resource-level permissions.
+              - Sid: Ec2Read
+                Effect: Allow
+                Action:
+                  - ec2:DescribeInstances
+                  - ec2:DescribeInstanceStatus
+                  - ec2:DescribeInstanceAttribute
+                  - ec2:DescribeInstanceCreditSpecifications
+                  - ec2:DescribeIamInstanceProfileAssociations
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeVpcs
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSecurityGroupRules
+                  - ec2:DescribeImages
+                  - ec2:DescribeKeyPairs
+                  - ec2:DescribeLaunchTemplates
+                  - ec2:DescribeLaunchTemplateVersions
+                  - ssm:DescribeAssociation
+                  - ssm:ListAssociations
+                Resource: "*"
+
+              # --- Private DNS: only the neo4j.<zone> A record ---
+              # Route 53 has no tags in IAM; the record name is the scope.
+              - Sid: Neo4jRecord
+                Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource: !Sub "arn:${AWS::Partition}:route53:::hostedzone/*"
+                Condition:
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames: !Sub "neo4j.${PrivateZoneName}"
+                    route53:ChangeResourceRecordSetsRecordTypes: A
+              - Sid: Route53Read
+                Effect: Allow
+                Action:
+                  - route53:GetHostedZone
+                  - route53:ListResourceRecordSets
+                Resource: !Sub "arn:${AWS::Partition}:route53:::hostedzone/*"
+              - Sid: Route53ChangeStatus
+                Effect: Allow
+                Action: route53:GetChange
+                Resource: !Sub "arn:${AWS::Partition}:route53:::change/*"
+              # Read-only; ListHostedZones has no resource-level permissions.
+              - Sid: Route53List
+                Effect: Allow
+                Action: route53:ListHostedZones
+                Resource: "*"
+      Tags:
+        - Key: project
+          Value: txgnn_migration
+        - Key: environment
+          Value: production
+        - Key: ManagedBy
+          Value: cloudformation
+
+Outputs:
+  DeployRoleArn:
+    Description: GitHub environment variable TXGNN_DEPLOY_ROLE_ARN (txgnn-production)
+    Value: !GetAtt DeployRole.Arn
+  ServiceExecutionRoleArn:
+    Description: GitHub environment variable TXGNN_SERVICE_CFN_ROLE_ARN
+    Value: !GetAtt ServiceExecutionRole.Arn
+  Neo4jExecutionRoleArn:
+    Description: GitHub environment variable TXGNN_NEO4J_CFN_ROLE_ARN
+    Value: !GetAtt Neo4jExecutionRole.Arn
+  WorkloadBoundaryPolicyArn:
+    Description: PermissionsBoundaryArn for txgnn-service and txgnn-neo4j (GitHub variable TXGNN_PERMISSIONSBOUNDARYARN)
+    Value: !Ref WorkloadBoundary
