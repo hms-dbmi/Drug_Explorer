@@ -342,8 +342,9 @@ Resources:
           - id: CKV_AWS_111
             comment: >-
               The "*" statements are actions without resource-level permissions
-              (ECS task definition register/deregister/describe, Describe*
-              calls) and acm:RequestCertificate, limited to the TxGNN domain by
+              (ECS task definition register/deregister/describe, read-only
+              Describe calls, kms:DescribeKey and cognito-idp reads) and
+              acm:RequestCertificate, limited to the TxGNN domain by
               condition. Each is explained in the policy.
     Properties:
       RoleName: txgnn-cfn-service
@@ -550,6 +551,10 @@ Resources:
                     aws:ResourceTag/aws:cloudformation:stack-name: !Ref Neo4jStackName
                     aws:ResourceTag/aws:cloudformation:logical-id: ServiceSecurityGroup
               # Read-only; EC2 Describe* calls have no resource-level permissions.
+              # Besides the security group handler's reads, the load balancer
+              # checks its subnets, VPC and security groups with the caller's
+              # permissions (the EC2 reads of ElasticLoadBalancingFullAccess,
+              # without the retired EC2-Classic and Outposts-only ones).
               - Sid: Ec2Read
                 Effect: Allow
                 Action:
@@ -557,6 +562,17 @@ Resources:
                   - ec2:DescribeSecurityGroupRules
                   - ec2:DescribeVpcs
                   - ec2:GetSecurityGroupsForVpc
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeAccountAttributes
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeAvailabilityZones
+                  - ec2:DescribeInternetGateways
+                  - ec2:DescribeRouteTables
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeInstances
+                  - ec2:DescribeVpcPeeringConnections
+                  - ec2:DescribeIpamPools
+                  - ec2:ValidateSecurityGroupQuotasForInterface
                 Resource: "*"
 
               # --- Load balancer (modify only), target group, listeners ---
@@ -622,6 +638,17 @@ Resources:
                   - elasticloadbalancing:DescribeListeners
                   - elasticloadbalancing:DescribeListenerAttributes
                   - elasticloadbalancing:DescribeTags
+                  - elasticloadbalancing:DescribeCapacityReservation
+                Resource: "*"
+              # Read-only, from the load balancer, listener, repository and
+              # cluster handlers: key metadata for the AWS-managed encryption
+              # keys, and Cognito clients (only read for Cognito listener
+              # rules, which this stack doesn't use).
+              - Sid: HandlerReads
+                Effect: Allow
+                Action:
+                  - kms:DescribeKey
+                  - cognito-idp:DescribeUserPoolClient
                 Resource: "*"
 
               # --- Certificate for txgnn.org and www.txgnn.org ---
@@ -705,9 +732,9 @@ Resources:
             comment: Same as CKV_AWS_109; iam:PassRole is limited to those roles and to EC2.
           - id: CKV_AWS_111
             comment: >-
-              The "*" statements are EC2 Describe* and the SSM association
-              reads of the instance handler, which have no resource-level
-              permissions. Each is explained in the policy.
+              The "*" statements are EC2 Describe* calls, the SSM association
+              reads of the instance handler and the Route 53 List calls,
+              all read-only and without resource-level permissions. Each is explained in the policy.
     Properties:
       RoleName: txgnn-cfn-neo4j
       Description: CloudFormation execution role for the txgnn-neo4j stack (used by the TxGNN pipeline)
@@ -976,16 +1003,27 @@ Resources:
                 Action:
                   - route53:GetHostedZone
                   - route53:ListResourceRecordSets
+                  - route53:ListTagsForResource
                 Resource: !Sub "arn:${AWS::Partition}:route53:::hostedzone/*"
               - Sid: Route53ChangeStatus
                 Effect: Allow
                 Action: route53:GetChange
                 Resource: !Sub "arn:${AWS::Partition}:route53:::change/*"
-              # Read-only; ListHostedZones has no resource-level permissions.
+              # Read-only; these List calls have no resource-level permissions.
               - Sid: Route53List
                 Effect: Allow
-                Action: route53:ListHostedZones
+                Action:
+                  - route53:ListHostedZones
+                  - route53:ListQueryLoggingConfigs
                 Resource: "*"
+              # Read-only, for GoldenAmiKeyPolicy (only with LaunchRoleName;
+              # its generated name starts with the stack name).
+              - Sid: ManagedPolicyRead
+                Effect: Allow
+                Action:
+                  - iam:ListEntitiesForPolicy
+                  - iam:ListPolicyVersions
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${Neo4jStackName}-*"
       Tags:
         - Key: project
           Value: txgnn_migration
